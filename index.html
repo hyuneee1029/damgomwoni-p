@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>행정학과 맞춤형 졸업요건 통합관리 플랫폼</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header class="top-bar">
+      <h1 class="service-name">행정학과 맞춤형 졸업요건 통합관리 플랫폼</h1>
+      <nav class="view-tabs" aria-label="화면 전환">
+        <button type="button" id="show-student" class="view-tab is-active" aria-pressed="true">
+          학생 화면
+        </button>
+        <button type="button" id="show-admin" class="view-tab" aria-pressed="false">
+          관리자 화면
+        </button>
+      </nav>
+    </header>
+
+    <main class="content">
+      <div id="student-view">
+      <div id="year-screen" class="status-message year-screen">
+        <label for="admission-year">입학연도를 선택하세요</label>
+        <select id="admission-year" aria-label="입학연도 선택">
+          <option value="" selected>입학연도를 선택하세요</option>
+          <option value="2023">2023</option>
+          <option value="2024">2024</option>
+          <option value="2025">2025</option>
+          <option value="2026">2026</option>
+        </select>
+      </div>
+
+      <p id="status-message" class="status-message" role="status" hidden></p>
+
+      <section id="course-form" class="course-form" hidden>
+        <fieldset id="course-fieldset" class="course-fieldset">
+          <h2 class="form-title">이수 과목 입력</h2>
+          <div class="field-row">
+            <label for="course-area">교과목 영역</label>
+            <select id="course-area">
+              <option value="">영역을 선택하세요</option>
+            </select>
+          </div>
+          <div class="field-row" id="course-name-select-row">
+            <label for="course-name">과목명</label>
+            <select id="course-name" disabled>
+              <option value="">과목명을 선택하세요</option>
+            </select>
+          </div>
+          <div class="field-row" id="course-name-input-row" hidden>
+            <label for="course-name-input">과목명</label>
+            <input
+              type="text"
+              id="course-name-input"
+              placeholder="과목명을 입력하세요"
+              autocomplete="off"
+            />
+          </div>
+          <div class="field-row" id="course-credits-row" hidden>
+            <label for="course-credits">취득 학점</label>
+            <input
+              type="number"
+              id="course-credits"
+              min="0"
+              step="any"
+              placeholder="학점을 입력하세요"
+            />
+          </div>
+          <div class="actions">
+            <button type="button" id="add-course">+ 과목 추가</button>
+          </div>
+          <p id="form-error" class="form-error" role="alert" hidden></p>
+        </fieldset>
+
+        <section id="registered-wrap" class="registered-wrap" aria-labelledby="registered-title">
+          <h3 id="registered-title" class="list-title">등록된 과목</h3>
+          <p id="registered-empty" class="registered-empty">등록된 과목이 없습니다.</p>
+          <table id="registered-table" class="registered-table" hidden>
+            <thead>
+              <tr>
+                <th>영역</th>
+                <th>과목명</th>
+                <th>취득 학점</th>
+                <th>삭제</th>
+              </tr>
+            </thead>
+            <tbody id="registered-body"></tbody>
+          </table>
+        </section>
+      </section>
+
+      <section id="graduation-panel" class="graduation-panel" hidden aria-live="polite">
+        <h2 class="form-title">졸업요건</h2>
+
+        <article class="grad-card">
+          <div class="grad-summary-head">
+            <h3 class="list-title">전체 졸업학점</h3>
+            <p id="grad-badge" class="grad-badge status-unmet">졸업요건 미충족</p>
+          </div>
+          <p class="grad-figures">
+            <strong id="grad-earned">0</strong>학점 /
+            <strong id="grad-required">120</strong>학점 /
+            달성률 <strong id="grad-rate">0</strong>%
+          </p>
+          <div
+            id="grad-total-gauge"
+            class="gauge"
+            role="progressbar"
+            aria-valuemin="0"
+            aria-valuemax="120"
+            aria-valuenow="0"
+            aria-label="전체 졸업학점 0학점 / 120학점"
+          >
+            <div id="grad-total-fill" class="gauge-fill"></div>
+          </div>
+          <ul class="grad-conditions">
+            <li id="grad-total-condition" class="status-unmet">전체 취득학점 120학점 이상: 미충족</li>
+            <li id="grad-area-condition" class="status-unmet">영역별 기준학점 및 나머지 36학점: 미충족</li>
+          </ul>
+        </article>
+
+        <h3 class="list-title">영역별 졸업요건</h3>
+        <div id="area-cards" class="area-cards"></div>
+        <div class="table-scroll">
+          <table class="grad-table">
+            <thead>
+              <tr>
+                <th scope="col">영역</th>
+                <th scope="col">기준</th>
+                <th scope="col">취득</th>
+                <th scope="col">부족학점</th>
+                <th scope="col">충족 여부</th>
+              </tr>
+            </thead>
+            <tbody id="grad-area-body"></tbody>
+          </table>
+        </div>
+
+        <article class="grad-card">
+          <h3 class="list-title">나머지 36학점</h3>
+          <label class="double-major-toggle" for="double-major">
+            <input type="checkbox" id="double-major" />
+            복수전공 선택
+          </label>
+          <p id="remain-summary" class="remain-summary"></p>
+          <p id="remain-note" class="remain-note" hidden></p>
+          <div id="remain-gauges" class="remain-gauges"></div>
+          <div class="table-scroll">
+            <table class="grad-table">
+              <thead>
+                <tr>
+                  <th scope="col">구분</th>
+                  <th scope="col">기준</th>
+                  <th scope="col">취득</th>
+                  <th scope="col">잔여학점</th>
+                  <th scope="col">충족 여부</th>
+                </tr>
+              </thead>
+              <tbody id="remain-body"></tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+      </div>
+
+      <section id="admin-view" class="admin-view" hidden>
+        <div class="course-form">
+          <h2 id="admin-form-title" class="form-title">교과목 등록</h2>
+          <div class="field-row">
+            <label for="admin-original">기존(구) 과목명</label>
+            <select id="admin-original">
+              <option value="">선택 안 함 (신규 과목)</option>
+            </select>
+          </div>
+          <div class="field-row">
+            <label for="admin-changed">변경된(현행) 과목명</label>
+            <input
+              type="text"
+              id="admin-changed"
+              placeholder="변경된 과목명을 입력하세요"
+              autocomplete="off"
+            />
+          </div>
+          <div class="field-row">
+            <label for="admin-category">이수구분</label>
+            <select id="admin-category">
+              <option value="">이수구분을 선택하세요</option>
+            </select>
+          </div>
+          <div class="field-row">
+            <label for="admin-credits">학점</label>
+            <input
+              type="number"
+              id="admin-credits"
+              min="0"
+              step="1"
+              placeholder="학점을 입력하세요"
+            />
+          </div>
+          <div class="field-row">
+            <label for="admin-grade">학년</label>
+            <select id="admin-grade">
+              <option value="">학년을 선택하세요</option>
+            </select>
+          </div>
+          <div class="actions">
+            <button type="button" id="admin-cancel" hidden>취소</button>
+            <button type="button" id="admin-save">등록하기</button>
+          </div>
+          <p id="admin-error" class="form-error" role="alert" hidden></p>
+        </div>
+
+        <section class="registered-wrap" aria-labelledby="admin-list-title">
+          <h3 id="admin-list-title" class="list-title">등록된 과목</h3>
+          <p id="admin-empty" class="registered-empty">등록된 과목이 없습니다.</p>
+          <table id="admin-table" class="registered-table admin-table" hidden>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>과목명</th>
+                <th>이수구분</th>
+                <th>학점</th>
+                <th>학년</th>
+                <th>관리</th>
+              </tr>
+            </thead>
+            <tbody id="admin-body"></tbody>
+          </table>
+        </section>
+      </section>
+    </main>
+
+    <script src="script.js"></script>
+  </body>
+</html>
