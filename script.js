@@ -1,23 +1,31 @@
-const AREA_ORDER = ["계교", "교선", "교필", "일교", "전선", "전필", "복수전공"];
+const AREA_TABS = [
+  { area: "계교", label: "계열교양" },
+  { area: "교선", label: "교양선택" },
+  { area: "교필", label: "교양필수" },
+  { area: "전선", label: "전공선택" },
+  { area: "전필", label: "전공필수" },
+  { area: "복수전공", label: "복수전공" },
+  { area: "일교", label: "일반교양" }
+];
 const MANUAL_AREAS = ["일교", "교선", "복수전공"];
 const GRADUATION_TOTAL = 120;
-const GRADUATION_REMAINING = 36;
 const DOUBLE_MAJOR_REQUIRED = 30;
-const OTHER_WITH_DOUBLE_REQUIRED = 6;
 const GRADUATION_AREAS = [
-  { area: "교필", required: 13 },
-  { area: "교선", required: 11 },
   { area: "계교", required: 12 },
+  { area: "교선", required: 11 },
+  { area: "교필", required: 13 },
+  { area: "전선", required: 30 },
   { area: "전필", required: 18 },
-  { area: "전선", required: 30 }
+  { area: "복수전공", required: DOUBLE_MAJOR_REQUIRED }
 ];
-const DESIGNATED_AREAS = {
-  교필: true,
-  교선: true,
-  계교: true,
-  전필: true,
-  전선: true
-};
+const REQUIRED_COURSES = [
+  { courseId: "internal-007", courseName: "행정학개론" },
+  { courseId: "internal-015", courseName: "인사행정론" },
+  { courseId: "internal-018", courseName: "조직론" },
+  { courseId: "internal-022", courseName: "재무행정론" },
+  { courseId: "internal-024", courseName: "지방행정론" },
+  { courseId: "internal-031", courseName: "P-실무프로젝트" }
+];
 
 const COURSES_2024 = [
   { id: "internal-001", 이수구분: "교필", 교과목명: "College English 1", 학점: "1" },
@@ -73,8 +81,15 @@ const yearSelect = document.getElementById("admission-year");
 const statusMessage = document.getElementById("status-message");
 const courseForm = document.getElementById("course-form");
 const areaSelect = document.getElementById("course-area");
+const areaTabs = document.getElementById("area-tabs");
+const registeredList = document.getElementById("registered-list");
+const registeredCount = document.getElementById("registered-count");
+const toggleRegisteredButton = document.getElementById("toggle-registered");
 const nameSelectRow = document.getElementById("course-name-select-row");
-const nameSelect = document.getElementById("course-name");
+const courseMulti = document.getElementById("course-multi");
+const courseMultiToggle = document.getElementById("course-multi-toggle");
+const courseMenu = document.getElementById("course-multi-menu");
+const courseChips = document.getElementById("course-chips");
 const nameInputRow = document.getElementById("course-name-input-row");
 const nameInput = document.getElementById("course-name-input");
 const creditsRow = document.getElementById("course-credits-row");
@@ -83,6 +98,7 @@ const addButton = document.getElementById("add-course");
 const formError = document.getElementById("form-error");
 const courseFieldset = document.getElementById("course-fieldset");
 const registeredWrap = document.getElementById("registered-wrap");
+const registeredPanel = document.getElementById("registered-panel");
 const registeredEmpty = document.getElementById("registered-empty");
 const registeredTable = document.getElementById("registered-table");
 const registeredBody = document.getElementById("registered-body");
@@ -90,23 +106,37 @@ const graduationPanel = document.getElementById("graduation-panel");
 const gradEarned = document.getElementById("grad-earned");
 const gradRequired = document.getElementById("grad-required");
 const gradRate = document.getElementById("grad-rate");
+const gradRemainingValue = document.getElementById("grad-remaining-value");
 const gradTotalGauge = document.getElementById("grad-total-gauge");
 const gradTotalFill = document.getElementById("grad-total-fill");
 const gradBadge = document.getElementById("grad-badge");
 const gradTotalCondition = document.getElementById("grad-total-condition");
 const gradAreaCondition = document.getElementById("grad-area-condition");
+const gradCourseCondition = document.getElementById("grad-course-condition");
+const requiredCourseList = document.getElementById("required-course-list");
 const areaCards = document.getElementById("area-cards");
 const gradAreaBody = document.getElementById("grad-area-body");
 const doubleMajorInput = document.getElementById("double-major");
-const remainSummary = document.getElementById("remain-summary");
-const remainNote = document.getElementById("remain-note");
-const remainGauges = document.getElementById("remain-gauges");
-const remainBody = document.getElementById("remain-body");
 
 const registeredCourses = [];
 let doubleMajorSelected = false;
-const DATA_YEAR = 2024;
+let registeredListExpanded = true;
+let selectedCourseIds = [];
+let catalogForArea = [];
+let courseMenuOpen = false;
+let selectedListArea = "전체";
+const YEAR_AREA_LABELS = {
+  2023: { 교필: "기초교양", 교선: "융합교양", 계교: "계열교양" },
+  2024: { 교필: "기초교양", 교선: "융합교양", 계교: "계열교양" },
+  2025: { 교필: "기초교양", 교선: "융합교양", 계교: "계열교양" },
+  2026: { 교필: "공통필수", 교선: "공통선택", 계교: "계열기초" }
+};
+const DESIGNATED_AREA_CODES = ["교필", "교선", "계교", "전필", "전선"];
 let customCourseSeq = 1;
+let catalogRequest = 0;
+let loadedYear = "";
+let yearCatalog = [];
+let yearRequirements = null;
 
 function isManualArea(area) {
   return MANUAL_AREAS.indexOf(area) !== -1;
@@ -117,6 +147,9 @@ function createCustomCourseId() {
   const usedIds = {};
 
   COURSES_2024.forEach(function (course) {
+    usedIds[course.id] = true;
+  });
+  yearCatalog.forEach(function (course) {
     usedIds[course.id] = true;
   });
   registeredCourses.forEach(function (item) {
@@ -190,14 +223,26 @@ function shortageOf(required, earned) {
   return roundCredits(Math.max(0, required - earned));
 }
 
-function calculateGraduation(courses, doubleMajor) {
+function isRequiredCourseCompleted(courses, required) {
+  return courses.some(function (item) {
+    return isSameStudentCourse(item, {
+      courseId: required.courseId,
+      courseName: required.courseName,
+      originalName: required.courseName
+    });
+  });
+}
+
+function calculateGraduation(courses, doubleMajor, requirements) {
+  const graduationAreas = requirements.areas.concat([
+    { area: "복수전공", required: requirements.doubleMajorCredits }
+  ]);
   const earnedByArea = {};
-  GRADUATION_AREAS.forEach(function (item) {
+  graduationAreas.forEach(function (item) {
     earnedByArea[item.area] = 0;
   });
 
-  let doubleEarned = 0;
-  let otherEarned = 0;
+  let undesignatedEarned = 0;
   const list = Array.isArray(courses) ? courses : [];
 
   list.forEach(function (course) {
@@ -207,88 +252,258 @@ function calculateGraduation(courses, doubleMajor) {
 
     const credits = normalizeCredits(course.credits);
     const category = String(course.category == null ? "" : course.category).trim();
-    if (DESIGNATED_AREAS[category]) {
+    if (Object.prototype.hasOwnProperty.call(earnedByArea, category)) {
       earnedByArea[category] = roundCredits(earnedByArea[category] + credits);
       return;
     }
 
-    if (category === "복수전공") {
-      doubleEarned = roundCredits(doubleEarned + credits);
-      return;
-    }
-
-    otherEarned = roundCredits(otherEarned + credits);
+    undesignatedEarned = roundCredits(undesignatedEarned + credits);
   });
 
-  const areas = GRADUATION_AREAS.map(function (item) {
+  const areas = graduationAreas.map(function (item) {
+    const applies = item.area !== "복수전공" || Boolean(doubleMajor);
     const earned = earnedByArea[item.area];
-    const shortage = shortageOf(item.required, earned);
     return {
       area: item.area,
-      required: item.required,
+      required: applies ? item.required : 0,
       earned: earned,
-      shortage: shortage,
-      met: earned >= item.required
+      shortage: applies ? shortageOf(item.required, earned) : 0,
+      met: !applies || earned >= item.required,
+      applies: applies
     };
   });
 
-  const areaEarned = roundCredits(
-    areas.reduce(function (sum, area) {
-      return sum + area.earned;
+  const designatedEarned = roundCredits(
+    graduationAreas.reduce(function (sum, item) {
+      return sum + earnedByArea[item.area];
     }, 0)
   );
-  const totalEarned = roundCredits(areaEarned + doubleEarned + otherEarned);
-  const otherRequired = doubleMajor ? OTHER_WITH_DOUBLE_REQUIRED : GRADUATION_REMAINING;
-  const doubleRequired = doubleMajor ? DOUBLE_MAJOR_REQUIRED : 0;
-  const otherShortage = shortageOf(otherRequired, otherEarned);
-  const doubleShortage = shortageOf(doubleRequired, doubleEarned);
+  const totalEarned = roundCredits(designatedEarned + undesignatedEarned);
   const areasMet = areas.every(function (area) {
     return area.met;
   });
-  const otherMet = otherEarned >= otherRequired;
-  const doubleMet = doubleEarned >= doubleRequired;
-  const remainingMet = otherMet && doubleMet;
-  const totalMet = totalEarned >= GRADUATION_TOTAL;
+  const requiredCourses = REQUIRED_COURSES.map(function (required) {
+    return {
+      courseId: required.courseId,
+      courseName: required.courseName,
+      met: isRequiredCourseCompleted(list, required)
+    };
+  });
+  const requiredCompleted = requiredCourses.filter(function (course) {
+    return course.met;
+  }).length;
+  const requiredMet = requiredCompleted >= REQUIRED_COURSES.length;
+  const totalMet = totalEarned >= requirements.totalCredits;
 
   return {
-    totalRequired: GRADUATION_TOTAL,
+    totalRequired: requirements.totalCredits,
     totalEarned: totalEarned,
     totalMet: totalMet,
     areas: areas,
-    areaEarned: areaEarned,
     areasMet: areasMet,
     doubleMajor: Boolean(doubleMajor),
-    doubleRequired: doubleRequired,
-    doubleEarned: doubleEarned,
-    doubleShortage: doubleShortage,
-    doubleMet: doubleMet,
-    otherRequired: otherRequired,
-    otherEarned: otherEarned,
-    otherShortage: otherShortage,
-    otherMet: otherMet,
-    remainingRequired: GRADUATION_REMAINING,
-    remainingMet: remainingMet,
-    graduated: totalMet && areasMet && remainingMet
+    requiredCourses: requiredCourses,
+    requiredCompleted: requiredCompleted,
+    requiredTotal: REQUIRED_COURSES.length,
+    requiredMet: requiredMet,
+    graduated: totalMet && areasMet && requiredMet
   };
 }
 
-function fillAreaOptions() {
-  AREA_ORDER.forEach(function (area) {
-    const option = document.createElement("option");
-    option.value = area;
-    option.textContent = area;
-    areaSelect.appendChild(option);
+function syncAreaTabs(area) {
+  Array.prototype.forEach.call(areaTabs.querySelectorAll(".area-tab"), function (button) {
+    const selected = button.getAttribute("data-area") === area;
+    button.classList.toggle("is-active", selected);
+    button.setAttribute("aria-selected", String(selected));
   });
 }
 
+function areaLabel(area) {
+  if (yearRequirements && yearRequirements.labels && yearRequirements.labels[area]) {
+    return yearRequirements.labels[area];
+  }
+  const matched = AREA_TABS.find(function (item) {
+    return item.area === area;
+  });
+  return matched ? matched.label : area;
+}
+
+function refreshAreaLabels() {
+  Array.prototype.forEach.call(areaSelect.options, function (option) {
+    if (option.value) {
+      option.textContent = areaLabel(option.value);
+    }
+  });
+  Array.prototype.forEach.call(areaTabs.querySelectorAll(".area-tab"), function (button) {
+    const area = button.getAttribute("data-area");
+    if (area && area !== "전체") {
+      button.textContent = areaLabel(area);
+    }
+  });
+}
+
+function selectListArea(area) {
+  selectedListArea = area;
+  syncAreaTabs(area);
+  renderRegisteredCourses();
+}
+
+function fillAreaOptions() {
+  AREA_TABS.forEach(function (item) {
+    const option = document.createElement("option");
+    option.value = item.area;
+    option.textContent = item.label;
+    areaSelect.appendChild(option);
+  });
+
+  [{ area: "전체", label: "전체" }].concat(AREA_TABS).forEach(function (item) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "area-tab";
+    button.setAttribute("role", "tab");
+    button.setAttribute("data-area", item.area);
+    button.setAttribute("aria-selected", "false");
+    button.textContent = item.label;
+    button.addEventListener("click", function () {
+      if (selectedListArea === item.area) {
+        return;
+      }
+      selectListArea(item.area);
+    });
+    areaTabs.appendChild(button);
+  });
+  syncAreaTabs(selectedListArea);
+}
+
+function setCourseMenuOpen(open) {
+  courseMenuOpen = open && !courseMultiToggle.disabled;
+  courseMenu.hidden = !courseMenuOpen;
+  courseMultiToggle.setAttribute("aria-expanded", String(courseMenuOpen));
+}
+
+function renderCourseChips() {
+  courseChips.innerHTML = "";
+  selectedCourseIds.forEach(function (courseId) {
+    const course = catalogForArea.find(function (item) {
+      return item.courseId === courseId;
+    });
+    if (!course) {
+      return;
+    }
+
+    const chip = document.createElement("span");
+    chip.className = "course-chip";
+    const label = document.createElement("span");
+    label.textContent = course.optionLabel;
+    const removeButton = document.createElement("button");
+    removeButton.type = "button";
+    removeButton.className = "course-chip-remove";
+    removeButton.setAttribute("aria-label", course.optionLabel + " 선택 취소");
+    removeButton.textContent = "×";
+    removeButton.addEventListener("click", function (event) {
+      event.stopPropagation();
+      selectedCourseIds = selectedCourseIds.filter(function (id) {
+        return id !== courseId;
+      });
+      renderCourseOptions(areaSelect.value, true);
+    });
+    chip.appendChild(label);
+    chip.appendChild(removeButton);
+    courseChips.appendChild(chip);
+  });
+}
+
+function renderCourseOptions(area, keepSelection) {
+  const wasOpen = courseMenuOpen;
+  catalogForArea = [];
+  courseMenu.innerHTML = "";
+
+  if (!area) {
+    selectedCourseIds = [];
+    courseMultiToggle.disabled = true;
+    courseMultiToggle.textContent = "과목명을 선택하세요";
+    renderCourseChips();
+    setCourseMenuOpen(false);
+    return;
+  }
+
+  const courses = getStudentCourses().filter(function (course) {
+    return course.category === area;
+  });
+  const nameCounts = {};
+  courses.forEach(function (course) {
+    nameCounts[course.displayName] = (nameCounts[course.displayName] || 0) + 1;
+  });
+
+  catalogForArea = courses.map(function (course) {
+    return {
+      courseId: course.courseId,
+      category: course.category,
+      courseName: course.courseName,
+      originalName: course.originalName,
+      displayName: course.displayName,
+      credits: course.credits,
+      optionLabel:
+        nameCounts[course.displayName] > 1
+          ? course.displayName + " (" + course.credits + "학점)"
+          : course.displayName
+    };
+  });
+
+  if (!keepSelection) {
+    selectedCourseIds = [];
+  } else {
+    selectedCourseIds = selectedCourseIds.filter(function (courseId) {
+      const course = catalogForArea.find(function (item) {
+        return item.courseId === courseId;
+      });
+      return course && !isCourseRegistered(course);
+    });
+  }
+
+  courseMultiToggle.disabled = catalogForArea.length === 0;
+  courseMultiToggle.textContent = "과목명을 선택하세요";
+
+  catalogForArea.forEach(function (course) {
+    const registered = isCourseRegistered(course);
+    const selected = selectedCourseIds.indexOf(course.courseId) !== -1;
+    const option = document.createElement("button");
+    option.type = "button";
+    option.className = "multi-option" + (selected ? " is-selected" : "") + (registered ? " is-registered" : "");
+    option.setAttribute("role", "option");
+    option.setAttribute("aria-selected", String(selected));
+    option.disabled = registered;
+
+    const mark = document.createElement("span");
+    mark.className = "multi-option-mark";
+    mark.textContent = selected ? "✓" : "";
+    const text = document.createElement("span");
+    text.textContent = registered ? course.optionLabel + " (등록됨)" : course.optionLabel;
+    option.appendChild(mark);
+    option.appendChild(text);
+    option.addEventListener("click", function (event) {
+      event.stopPropagation();
+      if (registered) {
+        return;
+      }
+      if (selectedCourseIds.indexOf(course.courseId) === -1) {
+        selectedCourseIds.push(course.courseId);
+      } else {
+        selectedCourseIds = selectedCourseIds.filter(function (id) {
+          return id !== course.courseId;
+        });
+      }
+      renderCourseOptions(area, true);
+    });
+    courseMenu.appendChild(option);
+  });
+
+  renderCourseChips();
+  setCourseMenuOpen(wasOpen);
+}
+
 function resetCourseSelect() {
-  nameSelect.innerHTML = "";
-  const placeholder = document.createElement("option");
-  placeholder.value = "";
-  placeholder.textContent = "과목명을 선택하세요";
-  nameSelect.appendChild(placeholder);
-  nameSelect.value = "";
-  nameSelect.disabled = true;
+  renderCourseOptions("", false);
 }
 
 function showError(message) {
@@ -312,12 +527,57 @@ function removeCourse(courseId) {
   registeredCourses.splice(index, 1);
   clearError();
   renderRegisteredCourses();
+  if (areaSelect.value && !isManualArea(areaSelect.value)) {
+    renderCourseOptions(areaSelect.value, true);
+  }
+}
+
+function areaDisplayOrder(category) {
+  const index = AREA_TABS.findIndex(function (item) {
+    return item.area === category;
+  });
+  return index === -1 ? AREA_TABS.length : index;
+}
+
+function coursesGroupedByArea() {
+  return registeredCourses
+    .map(function (item, index) {
+      return { item: item, index: index };
+    })
+    .sort(function (a, b) {
+      const areaDiff = areaDisplayOrder(a.item.category) - areaDisplayOrder(b.item.category);
+      if (areaDiff !== 0) {
+        return areaDiff;
+      }
+      return a.index - b.index;
+    })
+    .map(function (entry) {
+      return entry.item;
+    });
 }
 
 function renderRegisteredCourses() {
-  registeredBody.innerHTML = "";
+  const visibleCourses =
+    selectedListArea === "전체"
+      ? coursesGroupedByArea()
+      : registeredCourses.filter(function (item) {
+          return item.category === selectedListArea;
+        });
 
-  if (registeredCourses.length === 0) {
+  registeredBody.innerHTML = "";
+  if (registeredListExpanded && visibleCourses.length > 0) {
+    registeredCount.hidden = false;
+    registeredCount.textContent = "(" + visibleCourses.length + ")";
+  } else {
+    registeredCount.hidden = true;
+    registeredCount.textContent = "";
+  }
+  registeredPanel.hidden = !registeredListExpanded;
+  registeredWrap.classList.toggle("is-collapsed", !registeredListExpanded);
+  toggleRegisteredButton.textContent = registeredListExpanded ? "숨기기" : "펼치기";
+  toggleRegisteredButton.setAttribute("aria-expanded", String(registeredListExpanded));
+
+  if (visibleCourses.length === 0) {
     registeredEmpty.hidden = false;
     registeredTable.hidden = true;
     renderGraduation();
@@ -327,14 +587,14 @@ function renderRegisteredCourses() {
   registeredEmpty.hidden = true;
   registeredTable.hidden = false;
 
-  registeredCourses.forEach(function (item) {
+  visibleCourses.forEach(function (item) {
     const row = document.createElement("tr");
     const categoryCell = document.createElement("td");
     const nameCell = document.createElement("td");
     const creditCell = document.createElement("td");
     const actionCell = document.createElement("td");
     const deleteButton = document.createElement("button");
-    categoryCell.textContent = item.category;
+    categoryCell.textContent = areaLabel(item.category);
     nameCell.textContent = resolveRegisteredCourseName(item);
     creditCell.textContent = String(item.credits);
     deleteButton.type = "button";
@@ -397,16 +657,15 @@ function addManualCourse(category, admissionYear) {
 }
 
 function addCourse() {
-  if (Number(yearSelect.value) !== DATA_YEAR) {
+  if (loadedYear === "" || loadedYear !== yearSelect.value || !yearRequirements) {
     return;
   }
 
   const category = areaSelect.value;
-  const courseId = nameSelect.value;
-  const admissionYear = DATA_YEAR;
+  const admissionYear = Number(loadedYear);
 
   if (!category) {
-    showError("영역과 과목을 선택하세요.");
+    showError("이수구분을 선택하세요.");
     return;
   }
 
@@ -415,39 +674,72 @@ function addCourse() {
     return;
   }
 
-  if (!courseId) {
-    showError("영역과 과목을 선택하세요.");
+  if (selectedCourseIds.length === 0) {
+    showError("과목을 선택하세요.");
     return;
   }
 
-  const catalogCourse = getStudentCourses().find(function (course) {
-    return course.courseId === courseId && course.category === category;
-  });
+  const selectedCourses = selectedCourseIds
+    .map(function (courseId) {
+      return catalogForArea.find(function (course) {
+        return course.courseId === courseId && course.category === category;
+      });
+    })
+    .filter(function (course) {
+      return Boolean(course);
+    });
 
-  if (!catalogCourse) {
+  if (selectedCourses.length === 0) {
     showError("선택한 과목이 해당 영역에 속하지 않습니다.");
     return;
   }
 
-  const alreadyRegistered = registeredCourses.some(function (item) {
-    return isSameStudentCourse(item, catalogCourse);
+  const freshCourses = [];
+  const duplicatedCourses = [];
+  selectedCourses.forEach(function (course) {
+    const alreadyRegistered = registeredCourses.some(function (item) {
+      return isSameStudentCourse(item, course);
+    });
+    if (alreadyRegistered) {
+      duplicatedCourses.push(course);
+      return;
+    }
+    freshCourses.push(course);
   });
 
-  if (alreadyRegistered) {
+  freshCourses.forEach(function (catalogCourse) {
+    registeredCourses.push({
+      admissionYear: admissionYear,
+      courseId: catalogCourse.courseId,
+      category: catalogCourse.category,
+      courseName: catalogCourse.courseName,
+      credits: catalogCourse.credits
+    });
+  });
+
+  selectedCourseIds = [];
+  setCourseMenuOpen(false);
+  renderCourseOptions(category, true);
+  renderRegisteredCourses();
+
+  if (duplicatedCourses.length > 0 && freshCourses.length > 0) {
+    showError(
+      "이미 등록된 과목은 제외했습니다: " +
+        duplicatedCourses
+          .map(function (course) {
+            return course.optionLabel;
+          })
+          .join(", ")
+    );
+    return;
+  }
+
+  if (duplicatedCourses.length > 0) {
     showError("이미 등록한 과목입니다.");
     return;
   }
 
-  registeredCourses.push({
-    admissionYear: admissionYear,
-    courseId: catalogCourse.courseId,
-    category: catalogCourse.category,
-    courseName: catalogCourse.courseName,
-    credits: catalogCourse.credits
-  });
-
   clearError();
-  renderRegisteredCourses();
 }
 
 function updateCourseEntry(area) {
@@ -472,30 +764,13 @@ function updateCourseEntry(area) {
 }
 
 function fillCourseNames(area) {
-  resetCourseSelect();
-  if (!area) {
-    return;
-  }
+  renderCourseOptions(area, false);
+}
 
-  const courses = getStudentCourses().filter(function (course) {
-    return course.category === area;
+function isCourseRegistered(course) {
+  return registeredCourses.some(function (item) {
+    return isSameStudentCourse(item, course);
   });
-  const nameCounts = {};
-  courses.forEach(function (course) {
-    nameCounts[course.displayName] = (nameCounts[course.displayName] || 0) + 1;
-  });
-
-  courses.forEach(function (course) {
-    const option = document.createElement("option");
-    option.value = course.courseId;
-    option.textContent =
-      nameCounts[course.displayName] > 1
-        ? course.displayName + " (" + course.credits + "학점)"
-        : course.displayName;
-    nameSelect.appendChild(option);
-  });
-
-  nameSelect.disabled = false;
 }
 
 function disableCourseEntry() {
@@ -513,13 +788,34 @@ function enableCourseEntry() {
   updateCourseEntry("");
 }
 
+function setStatusState(kind, text) {
+  statusMessage.hidden = false;
+  statusMessage.textContent = text;
+  statusMessage.classList.remove("is-loading", "is-empty", "is-error");
+  statusMessage.classList.add(kind);
+}
+
+function hideStatus() {
+  statusMessage.hidden = true;
+  statusMessage.textContent = "";
+  statusMessage.classList.remove("is-loading", "is-empty", "is-error");
+}
+
 function showPrompt() {
   courseForm.hidden = true;
   registeredWrap.hidden = true;
   graduationPanel.hidden = true;
   yearScreen.hidden = false;
-  statusMessage.hidden = true;
-  statusMessage.textContent = "";
+  hideStatus();
+  disableCourseEntry();
+}
+
+function showLoading() {
+  courseForm.hidden = true;
+  registeredWrap.hidden = true;
+  graduationPanel.hidden = true;
+  yearScreen.hidden = false;
+  setStatusState("is-loading", "조회 중");
   disableCourseEntry();
 }
 
@@ -528,14 +824,22 @@ function showNoData() {
   registeredWrap.hidden = true;
   graduationPanel.hidden = true;
   yearScreen.hidden = false;
-  statusMessage.hidden = false;
-  statusMessage.textContent = "데이터가 없습니다.";
+  setStatusState("is-empty", "데이터가 없습니다.");
+  disableCourseEntry();
+}
+
+function showConnectionFailure() {
+  courseForm.hidden = false;
+  registeredWrap.hidden = true;
+  graduationPanel.hidden = true;
+  yearScreen.hidden = false;
+  setStatusState("is-error", "연결에 실패했습니다.");
   disableCourseEntry();
 }
 
 function showCourseForm() {
-  statusMessage.hidden = true;
-  yearScreen.hidden = true;
+  hideStatus();
+  yearScreen.hidden = false;
   courseForm.hidden = false;
   registeredWrap.hidden = false;
   graduationPanel.hidden = false;
@@ -565,7 +869,7 @@ function setStatus(element, met) {
   element.classList.toggle("status-unmet", !met);
 }
 
-function appendJudgmentRow(tbody, values, met, isTotal) {
+function appendJudgmentRow(tbody, values, met, isTotal, neutral) {
   const row = document.createElement("tr");
   if (isTotal) {
     row.className = "is-total";
@@ -575,7 +879,7 @@ function appendJudgmentRow(tbody, values, met, isTotal) {
     const cell = document.createElement("td");
     cell.textContent = value;
     if (index === values.length - 1) {
-      cell.className = met ? "status-met" : "status-unmet";
+      cell.className = neutral ? "status-na" : met ? "status-met" : "status-unmet";
     }
     row.appendChild(cell);
   });
@@ -583,12 +887,26 @@ function appendJudgmentRow(tbody, values, met, isTotal) {
   tbody.appendChild(row);
 }
 
+function requiredCourseLabel(course) {
+  try {
+    const linked = getStudentCourses().find(function (item) {
+      return item.courseId === course.courseId;
+    });
+    if (linked && linked.displayName) {
+      return linked.displayName;
+    }
+  } catch (error) {
+    return course.courseName;
+  }
+  return course.courseName;
+}
+
 function renderGraduation() {
-  if (graduationPanel.hidden) {
+  if (graduationPanel.hidden || !yearRequirements || loadedYear !== yearSelect.value) {
     return;
   }
 
-  const result = calculateGraduation(registeredCourses, doubleMajorSelected);
+  const result = calculateGraduation(registeredCourses, doubleMajorSelected, yearRequirements);
   const totalLabel =
     "전체 졸업학점 " +
     formatCredits(result.totalEarned) +
@@ -598,6 +916,10 @@ function renderGraduation() {
 
   gradEarned.textContent = formatCredits(result.totalEarned);
   gradRequired.textContent = String(result.totalRequired);
+  const remainingCredits = Number(yearRequirements.remainingCredits);
+  gradRemainingValue.textContent = Number.isFinite(remainingCredits)
+    ? formatCredits(remainingCredits)
+    : "0";
   gradRate.textContent = formatRate(result.totalEarned, result.totalRequired);
   setGauge(gradTotalGauge, gradTotalFill, result.totalEarned, result.totalRequired, totalLabel, result.totalMet);
 
@@ -608,47 +930,65 @@ function renderGraduation() {
     "전체 취득학점 " + result.totalRequired + "학점 이상: " + (result.totalMet ? "충족" : "미충족");
   setStatus(gradTotalCondition, result.totalMet);
 
-  const areaRulesMet = result.areasMet && result.remainingMet;
   gradAreaCondition.textContent =
-    "영역별 기준학점 및 나머지 " + result.remainingRequired + "학점: " + (areaRulesMet ? "충족" : "미충족");
-  setStatus(gradAreaCondition, areaRulesMet);
+    "졸업요건 지정 영역 기준학점: " + (result.areasMet ? "충족" : "미충족");
+  setStatus(gradAreaCondition, result.areasMet);
+
+  gradCourseCondition.textContent =
+    "필수과목 " +
+    result.requiredTotal +
+    "개 이수 (" +
+    result.requiredCompleted +
+    "/" +
+    result.requiredTotal +
+    "): " +
+    (result.requiredMet ? "충족" : "미충족");
+  setStatus(gradCourseCondition, result.requiredMet);
+
+  requiredCourseList.innerHTML = "";
+  result.requiredCourses.forEach(function (course) {
+    const item = document.createElement("li");
+    item.className = course.met ? "status-met" : "status-unmet";
+    item.textContent = requiredCourseLabel(course) + (course.met ? " 이수" : " 미이수");
+    requiredCourseList.appendChild(item);
+  });
 
   areaCards.innerHTML = "";
   gradAreaBody.innerHTML = "";
   result.areas.forEach(function (area) {
+    const neutral = !area.applies;
     const card = document.createElement("article");
-    card.className = "area-card " + (area.met ? "is-met" : "is-unmet");
+    card.className = "area-card " + (neutral ? "is-na" : area.met ? "is-met" : "is-unmet");
 
     const title = document.createElement("h4");
     title.className = "area-name";
-    title.textContent = area.area;
+    const label = areaLabel(area.area);
+    title.textContent = label;
 
     const figures = document.createElement("p");
     figures.className = "area-figures";
-    figures.textContent =
-      "취득 " + formatCredits(area.earned) + " / 기준 " + formatCredits(area.required);
+    figures.textContent = neutral
+      ? "취득 " + formatCredits(area.earned) + " / 기준 미적용"
+      : "취득 " + formatCredits(area.earned) + " / 기준 " + formatCredits(area.required);
 
     const shortage = document.createElement("p");
     shortage.className = "area-shortage";
-    shortage.textContent = "부족학점 " + formatCredits(area.shortage);
+    shortage.textContent = neutral ? "부족학점 -" : "부족학점 " + formatCredits(area.shortage);
 
     const state = document.createElement("p");
-    state.className = area.met ? "status-met" : "status-unmet";
-    state.textContent = area.met ? "충족" : "미충족";
+    state.className = neutral ? "status-na" : area.met ? "status-met" : "status-unmet";
+    state.textContent = neutral ? "미적용" : area.met ? "충족" : "미충족";
 
     const gauge = document.createElement("div");
     gauge.className = "gauge";
     const fill = document.createElement("div");
     fill.className = "gauge-fill";
     gauge.appendChild(fill);
-    setGauge(
-      gauge,
-      fill,
-      area.earned,
-      area.required,
-      area.area + " " + formatCredits(area.earned) + "학점 / " + formatCredits(area.required) + "학점",
-      area.met
-    );
+    const gaugeRequired = area.applies ? area.required : 0;
+    const gaugeLabel = neutral
+      ? label + " " + formatCredits(area.earned) + "학점 / 기준 미적용"
+      : label + " " + formatCredits(area.earned) + "학점 / " + formatCredits(area.required) + "학점";
+    setGauge(gauge, fill, area.earned, gaugeRequired, gaugeLabel, area.applies && area.met);
 
     card.appendChild(title);
     card.appendChild(figures);
@@ -660,19 +1000,33 @@ function renderGraduation() {
     appendJudgmentRow(
       gradAreaBody,
       [
-        area.area,
-        formatCredits(area.required),
+        label,
+        neutral ? "미적용" : formatCredits(area.required),
         formatCredits(area.earned),
-        formatCredits(area.shortage),
-        area.met ? "충족" : "미충족"
+        neutral ? "-" : formatCredits(area.shortage),
+        neutral ? "미적용" : area.met ? "충족" : "미충족"
       ],
       area.met,
-      false
+      false,
+      neutral
     );
   });
 
-  const areaShortage = roundCredits(
-    result.areas.reduce(function (sum, area) {
+  const judgedAreas = result.areas.filter(function (area) {
+    return area.applies;
+  });
+  const judgedRequired = roundCredits(
+    judgedAreas.reduce(function (sum, area) {
+      return sum + area.required;
+    }, 0)
+  );
+  const judgedEarned = roundCredits(
+    judgedAreas.reduce(function (sum, area) {
+      return sum + area.earned;
+    }, 0)
+  );
+  const judgedShortage = roundCredits(
+    judgedAreas.reduce(function (sum, area) {
       return sum + area.shortage;
     }, 0)
   );
@@ -680,100 +1034,235 @@ function renderGraduation() {
     gradAreaBody,
     [
       "합계",
-      formatCredits(
-        result.areas.reduce(function (sum, area) {
-          return sum + area.required;
-        }, 0)
-      ),
-      formatCredits(result.areaEarned),
-      formatCredits(areaShortage),
+      formatCredits(judgedRequired),
+      formatCredits(judgedEarned),
+      formatCredits(judgedShortage),
       result.areasMet ? "충족" : "미충족"
     ],
     result.areasMet,
-    true
+    true,
+    false
   );
+}
 
-  if (result.doubleMajor) {
-    remainSummary.textContent =
-      "복수전공을 선택했습니다. 복수전공 " +
-      DOUBLE_MAJOR_REQUIRED +
-      "학점과 기타 영역 " +
-      OTHER_WITH_DOUBLE_REQUIRED +
-      "학점이 필요합니다.";
-  } else {
-    remainSummary.textContent =
-      "복수전공을 선택하지 않았습니다. 일교 등 기타 영역 " +
-      GRADUATION_REMAINING +
-      "학점이 필요합니다.";
+function clearYearSelections() {
+  registeredCourses.splice(0, registeredCourses.length);
+  selectedCourseIds = [];
+  selectedListArea = "전체";
+  catalogForArea = [];
+  clearError();
+  areaSelect.value = "";
+  updateCourseEntry("");
+  syncAreaTabs(selectedListArea);
+}
+
+function matchesYearRequest(requestId, year) {
+  return requestId === catalogRequest && yearSelect.value === String(year);
+}
+
+function publicSupabaseConfig() {
+  const config = window.DAMGOM_SUPABASE || {};
+  const url = String(config.url || "").replace(/\/+$/, "");
+  const anonKey = String(config.anonKey || "").trim();
+  return { url: url, anonKey: anonKey };
+}
+
+function isPublicReadKey(key) {
+  if (key.indexOf("sb_secret_") === 0 || key.indexOf("sb_service_") === 0) {
+    return false;
+  }
+  if (key.indexOf("sb_publishable_") === 0) {
+    return true;
   }
 
-  if (!result.doubleMajor && result.doubleEarned > 0) {
-    remainNote.hidden = false;
-    remainNote.textContent =
-      "이수구분 복수전공 " +
-      formatCredits(result.doubleEarned) +
-      "학점은 총 취득학점에만 포함됩니다. 기타 영역 학점과 중복되지 않으며, 복수전공을 선택하면 복수전공 기준학점에 반영됩니다.";
-  } else {
-    remainNote.hidden = true;
-    remainNote.textContent = "";
+  const parts = key.split(".");
+  if (parts.length !== 3) {
+    return false;
+  }
+  try {
+    const payload = JSON.parse(atob(parts[1].replace(/-/g, "+").replace(/_/g, "/")));
+    return payload.role === "anon";
+  } catch (error) {
+    return false;
+  }
+}
+
+function supabaseRest(path) {
+  const config = publicSupabaseConfig();
+  if (!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(config.url) || !isPublicReadKey(config.anonKey)) {
+    return Promise.reject(new Error("config"));
   }
 
-  remainBody.innerHTML = "";
-  remainGauges.innerHTML = "";
-  const remainRows = [];
-  if (result.doubleMajor) {
-    remainRows.push({
-      label: "복수전공",
-      earned: result.doubleEarned,
-      required: result.doubleRequired,
-      shortage: result.doubleShortage,
-      met: result.doubleMet
+  return fetch(config.url + "/rest/v1/" + path, {
+    method: "GET",
+    headers: {
+      apikey: config.anonKey,
+      Authorization: "Bearer " + config.anonKey,
+      Accept: "application/json"
+    }
+  }).then(function (response) {
+    if (!response.ok) {
+      throw new Error("http");
+    }
+    return response.json();
+  });
+}
+
+function buildYearCourses(rows, year) {
+  if (!Array.isArray(rows) || rows.length === 0) {
+    return null;
+  }
+
+  const seen = {};
+  const courses = [];
+  rows.forEach(function (row) {
+    if (!row || Number(row.admission_year) !== year) {
+      return;
+    }
+    const id = row.course_id;
+    if (!id || seen[id]) {
+      return;
+    }
+    const credits = Number(row.credits);
+    const category = String(row.category_code || "").trim();
+    const name = String(row.course_name || "").trim();
+    if (!category || !name || !Number.isFinite(credits) || credits < 0) {
+      return;
+    }
+    seen[id] = true;
+    courses.push({
+      id: id,
+      이수구분: category,
+      교과목명: name,
+      학점: String(credits)
     });
+  });
+
+  return courses.length > 0 ? courses : null;
+}
+
+function buildYearRequirements(headerRows, areaRows, year) {
+  if (!Array.isArray(headerRows) || headerRows.length !== 1 || !Array.isArray(areaRows)) {
+    return null;
   }
-  remainRows.push({
-    label: "기타 영역",
-    earned: result.otherEarned,
-    required: result.otherRequired,
-    shortage: result.otherShortage,
-    met: result.otherMet
+
+  const header = headerRows[0];
+  if (!header || Number(header.admission_year) !== year) {
+    return null;
+  }
+
+  const totalCredits = Number(header.total_credits);
+  const doubleMajorCredits = Number(header.double_major_credits);
+  if (!Number.isFinite(totalCredits) || totalCredits < 0) {
+    return null;
+  }
+  if (!Number.isFinite(doubleMajorCredits) || doubleMajorCredits < 0) {
+    return null;
+  }
+
+  const byCode = {};
+  for (let index = 0; index < areaRows.length; index += 1) {
+    const row = areaRows[index];
+    if (!row || Number(row.admission_year) !== year) {
+      return null;
+    }
+    const code = String(row.category_code || "").trim();
+    if (DESIGNATED_AREA_CODES.indexOf(code) === -1) {
+      continue;
+    }
+    if (byCode[code]) {
+      return null;
+    }
+    const required = Number(row.required_credits);
+    if (!Number.isFinite(required) || required < 0) {
+      return null;
+    }
+    byCode[code] = { area: code, required: required };
+  }
+
+  const complete = DESIGNATED_AREA_CODES.every(function (code) {
+    return Boolean(byCode[code]);
+  });
+  if (!complete) {
+    return null;
+  }
+
+  const expected = YEAR_AREA_LABELS[year] || {};
+  const labels = {};
+  DESIGNATED_AREA_CODES.forEach(function (code) {
+    if (expected[code]) {
+      labels[code] = expected[code];
+    }
   });
 
-  remainRows.forEach(function (item) {
-    const block = document.createElement("div");
-    block.className = "remain-gauge";
-    const caption = document.createElement("p");
-    caption.textContent =
-      item.label + " " + formatCredits(item.earned) + " / " + formatCredits(item.required) + "학점";
-    const gauge = document.createElement("div");
-    gauge.className = "gauge";
-    const fill = document.createElement("div");
-    fill.className = "gauge-fill";
-    gauge.appendChild(fill);
-    setGauge(
-      gauge,
-      fill,
-      item.earned,
-      item.required,
-      item.label + " " + formatCredits(item.earned) + "학점 / " + formatCredits(item.required) + "학점",
-      item.met
-    );
-    block.appendChild(caption);
-    block.appendChild(gauge);
-    remainGauges.appendChild(block);
+  return {
+    admissionYear: year,
+    totalCredits: totalCredits,
+    remainingCredits: Number(header.remaining_credits),
+    doubleMajorCredits: doubleMajorCredits,
+    areas: DESIGNATED_AREA_CODES.map(function (code) {
+      return byCode[code];
+    }),
+    labels: labels
+  };
+}
 
-    appendJudgmentRow(
-      remainBody,
-      [
-        item.label,
-        formatCredits(item.required),
-        formatCredits(item.earned),
-        formatCredits(item.shortage),
-        item.met ? "충족" : "미충족"
-      ],
-      item.met,
-      false
-    );
-  });
+function discardYearData() {
+  yearCatalog = [];
+  yearRequirements = null;
+  loadedYear = "";
+  refreshAreaLabels();
+}
+
+function loadAdmissionYear(year) {
+  const requestId = ++catalogRequest;
+  const numericYear = Number(year);
+  discardYearData();
+  clearYearSelections();
+  showLoading();
+
+  const yearFilter = "admission_year=eq." + encodeURIComponent(String(numericYear));
+  Promise.all([
+    supabaseRest(
+      "curriculum_rows?" +
+        yearFilter +
+        "&select=admission_year,course_id,category_code,course_name,credits"
+    ),
+    supabaseRest(
+      "graduation_requirements?" +
+        yearFilter +
+        "&select=admission_year,total_credits,designated_credits,remaining_credits,major_elective_credits,double_major_credits"
+    ),
+    supabaseRest(
+      "graduation_area_requirements?" +
+        yearFilter +
+        "&select=admission_year,category_code,area_label,required_credits"
+    )
+  ])
+    .then(function (results) {
+      if (!matchesYearRequest(requestId, numericYear)) {
+        return;
+      }
+      const courses = buildYearCourses(results[0], numericYear);
+      const requirements = buildYearRequirements(results[1], results[2], numericYear);
+      if (!courses || !requirements) {
+        discardYearData();
+        showNoData();
+        return;
+      }
+      yearCatalog = courses;
+      yearRequirements = requirements;
+      loadedYear = String(numericYear);
+      refreshAreaLabels();
+      showCourseForm();
+    })
+    .catch(function () {
+      if (!matchesYearRequest(requestId, numericYear)) {
+        return;
+      }
+      discardYearData();
+      showConnectionFailure();
+    });
 }
 
 yearSelect.addEventListener("change", function () {
@@ -781,21 +1270,41 @@ yearSelect.addEventListener("change", function () {
   clearError();
 
   if (!year) {
+    catalogRequest += 1;
+    discardYearData();
+    clearYearSelections();
     showPrompt();
     return;
   }
 
-  if (year === "2024") {
-    showCourseForm();
-    return;
-  }
-
-  showNoData();
+  loadAdmissionYear(year);
 });
 
 areaSelect.addEventListener("change", function () {
   clearError();
   updateCourseEntry(areaSelect.value);
+});
+
+courseMultiToggle.addEventListener("click", function () {
+  if (courseMultiToggle.disabled) {
+    return;
+  }
+  setCourseMenuOpen(!courseMenuOpen);
+});
+
+document.addEventListener("click", function (event) {
+  if (!courseMulti.contains(event.target)) {
+    setCourseMenuOpen(false);
+  }
+});
+
+toggleRegisteredButton.addEventListener("click", function () {
+  registeredListExpanded = !registeredListExpanded;
+  if (registeredListExpanded) {
+    selectListArea("전체");
+    return;
+  }
+  renderRegisteredCourses();
 });
 
 addButton.addEventListener("click", addCourse);
@@ -924,7 +1433,7 @@ function getStudentCourses() {
   const addedCourses = [];
 
   adminRecords.forEach(function (record) {
-    const catalogCourse = COURSES_2024.find(function (course) {
+    const catalogCourse = yearCatalog.find(function (course) {
       return course.id === record.originalCourseId;
     });
     if (catalogCourse) {
@@ -934,7 +1443,7 @@ function getStudentCourses() {
     addedCourses.push(record);
   });
 
-  const courses = COURSES_2024.map(function (course) {
+  const courses = yearCatalog.map(function (course) {
     const link = linkByCourseId[course.id];
     if (!link) {
       return {
@@ -1017,16 +1526,13 @@ function isSameStudentCourse(item, course) {
 
 function refreshStudentCourseList() {
   const selectedArea = areaSelect.value;
-  const selectedCourse = nameSelect.value;
   if (selectedArea && !isManualArea(selectedArea) && !courseFieldset.disabled) {
-    fillCourseNames(selectedArea);
-    const stillThere = Array.prototype.some.call(nameSelect.options, function (option) {
-      return option.value === selectedCourse;
-    });
-    nameSelect.value = stillThere ? selectedCourse : "";
+    renderCourseOptions(selectedArea, true);
   }
   if (registeredCourses.length > 0) {
     renderRegisteredCourses();
+  } else {
+    renderGraduation();
   }
 }
 

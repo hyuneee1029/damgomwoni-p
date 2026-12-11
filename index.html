@@ -38,16 +38,34 @@
         <fieldset id="course-fieldset" class="course-fieldset">
           <h2 class="form-title">이수 과목 입력</h2>
           <div class="field-row">
-            <label for="course-area">교과목 영역</label>
+            <label for="course-area">이수구분</label>
             <select id="course-area">
-              <option value="">영역을 선택하세요</option>
+              <option value="">이수구분을 선택하세요</option>
             </select>
           </div>
-          <div class="field-row" id="course-name-select-row">
-            <label for="course-name">과목명</label>
-            <select id="course-name" disabled>
-              <option value="">과목명을 선택하세요</option>
-            </select>
+          <div class="field-row align-start" id="course-name-select-row">
+            <label for="course-multi-toggle">과목명</label>
+            <div class="multi-select" id="course-multi">
+              <button
+                type="button"
+                id="course-multi-toggle"
+                class="multi-select-toggle"
+                disabled
+                aria-haspopup="listbox"
+                aria-expanded="false"
+                aria-controls="course-multi-menu"
+              >
+                과목명을 선택하세요
+              </button>
+              <div
+                id="course-multi-menu"
+                class="multi-select-menu"
+                role="listbox"
+                aria-multiselectable="true"
+                hidden
+              ></div>
+              <div id="course-chips" class="course-chips"></div>
+            </div>
           </div>
           <div class="field-row" id="course-name-input-row" hidden>
             <label for="course-name-input">과목명</label>
@@ -75,7 +93,23 @@
         </fieldset>
 
         <section id="registered-wrap" class="registered-wrap" aria-labelledby="registered-title">
-          <h3 id="registered-title" class="list-title">등록된 과목</h3>
+          <div class="registered-head">
+            <h3 id="registered-title" class="list-title">
+              등록된 과목 <span id="registered-count"></span>
+            </h3>
+            <button
+              type="button"
+              id="toggle-registered"
+              class="toggle-registered"
+              aria-expanded="true"
+              aria-controls="registered-panel"
+            >
+              숨기기
+            </button>
+          </div>
+          <div id="registered-panel">
+          <div id="area-tabs" class="area-tabs" role="tablist" aria-label="등록 과목 영역"></div>
+          <div id="registered-list">
           <p id="registered-empty" class="registered-empty">등록된 과목이 없습니다.</p>
           <table id="registered-table" class="registered-table" hidden>
             <thead>
@@ -88,6 +122,8 @@
             </thead>
             <tbody id="registered-body"></tbody>
           </table>
+          </div>
+          </div>
         </section>
       </section>
 
@@ -104,6 +140,7 @@
             <strong id="grad-required">120</strong>학점 /
             달성률 <strong id="grad-rate">0</strong>%
           </p>
+          <p class="grad-figures">나머지 <strong id="grad-remaining-value">0</strong>학점</p>
           <div
             id="grad-total-gauge"
             class="gauge"
@@ -117,9 +154,19 @@
           </div>
           <ul class="grad-conditions">
             <li id="grad-total-condition" class="status-unmet">전체 취득학점 120학점 이상: 미충족</li>
-            <li id="grad-area-condition" class="status-unmet">영역별 기준학점 및 나머지 36학점: 미충족</li>
+            <li id="grad-area-condition" class="status-unmet">졸업요건 지정 영역 기준학점: 미충족</li>
+            <li id="grad-course-condition" class="status-unmet">필수과목 6개 이수 (0/6): 미충족</li>
           </ul>
+          <ul id="required-course-list" class="required-course-list"></ul>
         </article>
+
+        <label class="double-major-toggle" for="double-major">
+          <input type="checkbox" id="double-major" />
+          복수전공 선택
+        </label>
+        <p class="remain-note">
+          복수전공을 선택하면 복수전공 30학점 기준이 적용됩니다. 선택하지 않으면 복수전공 학점은 판정하지 않고 전체 취득학점에만 합산됩니다. 일반교양과 그 밖의 미지정 학점도 전체 120학점에만 합산됩니다.
+        </p>
 
         <h3 class="list-title">영역별 졸업요건</h3>
         <div id="area-cards" class="area-cards"></div>
@@ -137,31 +184,6 @@
             <tbody id="grad-area-body"></tbody>
           </table>
         </div>
-
-        <article class="grad-card">
-          <h3 class="list-title">나머지 36학점</h3>
-          <label class="double-major-toggle" for="double-major">
-            <input type="checkbox" id="double-major" />
-            복수전공 선택
-          </label>
-          <p id="remain-summary" class="remain-summary"></p>
-          <p id="remain-note" class="remain-note" hidden></p>
-          <div id="remain-gauges" class="remain-gauges"></div>
-          <div class="table-scroll">
-            <table class="grad-table">
-              <thead>
-                <tr>
-                  <th scope="col">구분</th>
-                  <th scope="col">기준</th>
-                  <th scope="col">취득</th>
-                  <th scope="col">잔여학점</th>
-                  <th scope="col">충족 여부</th>
-                </tr>
-              </thead>
-              <tbody id="remain-body"></tbody>
-            </table>
-          </div>
-        </article>
       </section>
       </div>
 
@@ -232,6 +254,7 @@
       </section>
     </main>
 
+    <script src="supabase.public.js"></script>
     <script src="script.js"></script>
   </body>
 </html>
