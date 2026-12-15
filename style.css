@@ -496,6 +496,38 @@ select:disabled,
   background: #163e59;
 }
 
+#save-record {
+  margin-right: 8px;
+  padding: 8px 16px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#save-record:disabled {
+  background: #9aa5b1;
+  color: #fff;
+  border-color: #9aa5b1;
+  cursor: not-allowed;
+}
+
+.save-status {
+  margin: 12px 0 0;
+  font-weight: 600;
+}
+
+.save-status.is-success {
+  color: var(--accent);
+}
+
+.save-status.is-error {
+  color: #9b1c1c;
+}
+
 #admin-cancel {
   margin-right: 8px;
   padding: 8px 16px;

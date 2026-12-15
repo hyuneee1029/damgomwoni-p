@@ -1248,6 +1248,7 @@ function loadAdmissionYear(year) {
       if (!courses || !requirements) {
         discardYearData();
         showNoData();
+        failPendingStudentRecord();
         return;
       }
       yearCatalog = courses;
@@ -1255,6 +1256,7 @@ function loadAdmissionYear(year) {
       loadedYear = String(numericYear);
       refreshAreaLabels();
       showCourseForm();
+      applyPendingStudentRecord();
     })
     .catch(function () {
       if (!matchesYearRequest(requestId, numericYear)) {
@@ -1262,6 +1264,7 @@ function loadAdmissionYear(year) {
       }
       discardYearData();
       showConnectionFailure();
+      failPendingStudentRecord();
     });
 }
 
@@ -1956,6 +1959,7 @@ function showLoginScreen() {
 function showApp(mode) {
   const opening = !loginView.hidden || (studentView.hidden && adminView.hidden);
   sessionMode = mode;
+  logoutButton.textContent = sessionMode === "guest" ? "로그인" : "로그아웃";
   loginView.hidden = true;
   topActions.hidden = false;
   viewTabs.hidden = mode !== "admin";
@@ -2010,12 +2014,275 @@ function adminEmailFromLoginId(loginId) {
   return id;
 }
 
+const saveRecordButton = document.getElementById("save-record");
+const saveStatus = document.getElementById("save-status");
+
+let guestDraft = null;
+let pendingRecord = null;
+let studentRecordUid = "";
+let activeRecordLoad = 0;
+
+function showSaveStatus(message, ok) {
+  saveStatus.hidden = false;
+  saveStatus.textContent = message;
+  saveStatus.classList.toggle("is-success", ok === true);
+  saveStatus.classList.toggle("is-error", ok !== true);
+}
+
+function clearSaveStatus() {
+  saveStatus.hidden = true;
+  saveStatus.textContent = "";
+  saveStatus.classList.remove("is-success", "is-error");
+}
+
+function copyRegisteredCourse(item) {
+  return {
+    admissionYear: item.admissionYear,
+    courseId: item.courseId,
+    category: item.category,
+    courseName: item.courseName,
+    credits: item.credits
+  };
+}
+
+function cloneCourses(list) {
+  return (list || []).map(copyRegisteredCourse);
+}
+
+function normalizeStoredYear(value) {
+  const year = Number(value);
+  if (year === 2023 || year === 2024 || year === 2025 || year === 2026) {
+    return String(year);
+  }
+  return "";
+}
+
+function sanitizeStoredCourses(list) {
+  if (!Array.isArray(list)) {
+    return null;
+  }
+  const courses = [];
+  list.forEach(function (item) {
+    if (!item || typeof item.courseId !== "string" || item.courseId === "") {
+      return;
+    }
+    if (typeof item.category !== "string" || typeof item.courseName !== "string") {
+      return;
+    }
+    if (typeof item.credits !== "number" && typeof item.credits !== "string") {
+      return;
+    }
+    const course = {
+      courseId: item.courseId,
+      category: item.category,
+      courseName: item.courseName,
+      credits: item.credits
+    };
+    const year = Number(item.admissionYear);
+    if (Number.isFinite(year)) {
+      course.admissionYear = year;
+    }
+    courses.push(course);
+  });
+  return courses;
+}
+
+function parkGuestDraft() {
+  guestDraft = {
+    admissionYear: yearSelect.value,
+    registeredCourses: cloneCourses(registeredCourses),
+    doubleMajorSelected: doubleMajorSelected
+  };
+}
+
+function clearVisibleStudentRecord() {
+  pendingRecord = null;
+  registeredCourses.splice(0, registeredCourses.length);
+  doubleMajorSelected = false;
+  doubleMajorInput.checked = false;
+  selectedCourseIds = [];
+  catalogRequest += 1;
+  discardYearData();
+  yearSelect.value = "";
+  showPrompt();
+  renderRegisteredCourses();
+}
+
+function applyPendingStudentRecord() {
+  if (!pendingRecord || String(pendingRecord.admissionYear) !== loadedYear) {
+    return;
+  }
+  const record = pendingRecord;
+  pendingRecord = null;
+  registeredCourses.splice(0, registeredCourses.length);
+  record.registeredCourses.forEach(function (item) {
+    registeredCourses.push(item);
+  });
+  doubleMajorSelected = record.doubleMajorSelected === true;
+  doubleMajorInput.checked = doubleMajorSelected;
+  renderRegisteredCourses();
+  if (sessionMode === "google") {
+    showSaveStatus("저장한 이수내역을 불러왔습니다.", true);
+  }
+}
+
+function failPendingStudentRecord() {
+  if (!pendingRecord) {
+    return;
+  }
+  pendingRecord = null;
+  if (sessionMode === "google") {
+    studentRecordUid = "";
+    showSaveStatus("입학연도 교육과정을 불러오지 못해 이수내역을 표시하지 못했습니다.", false);
+  }
+}
+
+function restoreRecord(record) {
+  const year = normalizeStoredYear(record.admissionYear);
+  pendingRecord = {
+    admissionYear: year,
+    registeredCourses: cloneCourses(record.registeredCourses),
+    doubleMajorSelected: record.doubleMajorSelected === true
+  };
+  if (!year) {
+    pendingRecord = null;
+    clearVisibleStudentRecord();
+    return;
+  }
+  if (loadedYear === year && yearRequirements) {
+    applyPendingStudentRecord();
+    return;
+  }
+  yearSelect.value = year;
+  yearSelect.dispatchEvent(new Event("change"));
+}
+
+function currentGoogleStudent() {
+  const auth = window.DAMGOM_AUTH;
+  const user = auth && auth.currentUser;
+  if (!user || sessionMode !== "google" || user.uid === ADMIN_UID) {
+    return null;
+  }
+  const providers = user.providerData || [];
+  const googleUser = providers.some(function (provider) {
+    return provider && provider.providerId === "google.com";
+  });
+  return googleUser ? user : null;
+}
+
+function matchesStudentLoad(loadId, uid) {
+  const auth = window.DAMGOM_AUTH;
+  const current = auth && auth.currentUser;
+  return loadId === activeRecordLoad &&
+    sessionMode === "google" &&
+    Boolean(current && current.uid === uid);
+}
+
+function loadStudentRecord(uid) {
+  const db = window.DAMGOM_FIRESTORE;
+  const loadId = ++activeRecordLoad;
+  studentRecordUid = "";
+  clearVisibleStudentRecord();
+  clearSaveStatus();
+  if (!db || !uid) {
+    showSaveStatus("이수내역을 불러올 수 없습니다.", false);
+    return;
+  }
+  showSaveStatus("이수내역을 불러오는 중입니다.", true);
+  db.collection("students").doc(uid).get().then(function (snapshot) {
+    if (!matchesStudentLoad(loadId, uid)) {
+      return;
+    }
+    const data = snapshot.exists ? snapshot.data() || {} : null;
+    if (data && !Array.isArray(data.registeredCourses)) {
+      showSaveStatus("저장된 이수내역 형식이 올바르지 않습니다.", false);
+      return;
+    }
+    const courses = data ? sanitizeStoredCourses(data.registeredCourses) : [];
+    if (!data) {
+      studentRecordUid = uid;
+      showSaveStatus("저장된 이수내역이 없습니다.", true);
+      return;
+    }
+    if (!normalizeStoredYear(data.admissionYear)) {
+      if (courses.length > 0) {
+        showSaveStatus("저장된 입학연도가 올바르지 않아 이수내역을 표시하지 못했습니다.", false);
+        return;
+      }
+      studentRecordUid = uid;
+      doubleMajorSelected = data.doubleMajorSelected === true;
+      doubleMajorInput.checked = doubleMajorSelected;
+      showSaveStatus("저장된 이수내역이 없습니다.", true);
+      return;
+    }
+    studentRecordUid = uid;
+    restoreRecord({
+      admissionYear: data.admissionYear,
+      registeredCourses: courses,
+      doubleMajorSelected: data.doubleMajorSelected === true
+    });
+  }).catch(function (error) {
+    if (!matchesStudentLoad(loadId, uid)) {
+      return;
+    }
+    console.error(error);
+    const code = error && error.code ? String(error.code) : "";
+    showSaveStatus(
+      "이수내역을 불러오지 못했습니다." + (code ? " (" + code + ")" : ""),
+      false
+    );
+  });
+}
+
+function saveStudentRecord() {
+  const user = currentGoogleStudent();
+  if (!user) {
+    showSaveStatus("로그인한 학생만 이수내역을 저장할 수 있습니다.", false);
+    return;
+  }
+  if (studentRecordUid !== user.uid) {
+    showSaveStatus("이수내역을 불러온 뒤에 저장할 수 있습니다.", false);
+    return;
+  }
+  const db = window.DAMGOM_FIRESTORE;
+  if (!db || typeof firebase === "undefined" || !firebase.firestore) {
+    showSaveStatus("저장 기능을 사용할 수 없습니다.", false);
+    return;
+  }
+  const year = normalizeStoredYear(yearSelect.value);
+  saveRecordButton.disabled = true;
+  db.collection("students").doc(user.uid).set({
+    admissionYear: year ? Number(year) : null,
+    registeredCourses: cloneCourses(registeredCourses),
+    doubleMajorSelected: doubleMajorSelected === true,
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+  }).then(function () {
+    saveRecordButton.disabled = false;
+    showSaveStatus("이수내역을 저장했습니다.", true);
+  }).catch(function (error) {
+    saveRecordButton.disabled = false;
+    console.error(error);
+    const code = error && error.code ? String(error.code) : "";
+    showSaveStatus(
+      "이수내역을 저장하지 못했습니다." + (code ? " (" + code + ")" : ""),
+      false
+    );
+  });
+}
+
 function enterGuest() {
   if (loginBusy) {
     return;
   }
   clearLoginError();
+  activeRecordLoad += 1;
+  studentRecordUid = "";
+  clearSaveStatus();
+  clearVisibleStudentRecord();
   showApp("guest");
+  if (guestDraft) {
+    restoreRecord(guestDraft);
+  }
 }
 
 function loginWithGoogle() {
@@ -2086,6 +2353,14 @@ function loginAsAdmin(event) {
 
 function logout() {
   const auth = window.DAMGOM_AUTH;
+  if (sessionMode === "guest") {
+    parkGuestDraft();
+  } else {
+    activeRecordLoad += 1;
+    studentRecordUid = "";
+    clearVisibleStudentRecord();
+    clearSaveStatus();
+  }
   adminLoginPasswordInput.value = "";
   clearLoginError();
   sessionMode = "";
@@ -2119,7 +2394,13 @@ function applyAuthUser(user) {
     return provider && provider.providerId === "google.com";
   });
   if (googleUser) {
+    if (sessionMode === "guest") {
+      parkGuestDraft();
+    }
     showApp("google");
+    if (studentRecordUid !== user.uid) {
+      loadStudentRecord(user.uid);
+    }
     return;
   }
   loginErrorHold = "관리자 권한이 없는 계정입니다.";
@@ -2139,6 +2420,7 @@ showAdminLoginButton.addEventListener("click", function () {
 });
 adminLoginForm.addEventListener("submit", loginAsAdmin);
 logoutButton.addEventListener("click", logout);
+saveRecordButton.addEventListener("click", saveStudentRecord);
 
 showLoginScreen();
 
