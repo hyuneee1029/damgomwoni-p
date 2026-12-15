@@ -26,10 +26,9 @@ body {
 
 .top-bar {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
   padding: 20px 28px;
   background: var(--surface);
   border-bottom: 1px solid var(--line);
@@ -45,16 +44,29 @@ body {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-end;
-  gap: 12px;
+  justify-content: space-between;
+  gap: 10px 16px;
+  width: 100%;
 }
 
-.session-bar {
+.top-menu-start {
   display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 8px 12px;
+  min-width: 0;
+}
+
+.session-user {
   color: var(--muted);
   font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+#logout-button {
+  flex: 0 0 auto;
+  margin-left: auto;
 }
 
 #logout-button,
@@ -99,15 +111,22 @@ body {
 }
 
 .view-tabs {
-  display: flex;
-  gap: 8px;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #f8fafc;
 }
 
 .view-tab {
-  padding: 8px 14px;
-  border: 1px solid var(--line);
+  padding: 6px 12px;
+  border: 1px solid transparent;
   border-radius: 6px;
-  background: var(--surface);
+  background: transparent;
   color: var(--text);
   font: inherit;
   font-weight: 600;
@@ -118,6 +137,25 @@ body {
   border-color: var(--accent);
   background: var(--accent);
   color: #fff;
+}
+
+#show-student {
+  padding: 4px 9px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+#show-student:hover {
+  color: var(--text);
+  background: var(--surface);
+}
+
+#show-student.is-active {
+  border-color: #c5d4e0;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
 }
 
 .area-tabs {
@@ -451,38 +489,6 @@ select:disabled,
   font: inherit;
   font-weight: 600;
   cursor: pointer;
-}
-
-#save-record {
-  margin-right: 8px;
-  padding: 8px 16px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--surface);
-  color: var(--text);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-#save-record:disabled {
-  background: #9aa5b1;
-  color: #fff;
-  border-color: #9aa5b1;
-  cursor: not-allowed;
-}
-
-.save-status {
-  margin: 12px 0 0;
-  font-weight: 600;
-}
-
-.save-status.is-success {
-  color: var(--accent);
-}
-
-.save-status.is-error {
-  color: #9b1c1c;
 }
 
 #add-course:hover,
@@ -856,7 +862,20 @@ select:disabled,
 
 @media (max-width: 600px) {
   .top-bar {
+    gap: 12px;
     padding: 16px;
+  }
+
+  .service-name {
+    font-size: 1.05rem;
+  }
+
+  .view-tab {
+    padding: 6px 10px;
+  }
+
+  #logout-button {
+    padding: 7px 12px;
   }
 
   .field-row,

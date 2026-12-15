@@ -9,19 +9,19 @@
   <body>
     <header class="top-bar">
       <h1 class="service-name">행정학과 맞춤형 졸업요건 통합관리 플랫폼</h1>
-      <div class="top-actions">
-        <div id="session-bar" class="session-bar" hidden>
-          <span id="session-user"></span>
-          <button type="button" id="logout-button">로그아웃</button>
+      <div id="top-actions" class="top-actions" hidden>
+        <div class="top-menu-start">
+          <span id="session-user" class="session-user"></span>
+          <nav id="view-tabs" class="view-tabs" aria-label="화면 전환" hidden>
+            <button type="button" id="show-admin" class="view-tab" aria-pressed="false" hidden>
+              관리자 화면
+            </button>
+            <button type="button" id="show-student" class="view-tab view-tab-quiet" aria-pressed="false" hidden>
+              학생 화면
+            </button>
+          </nav>
         </div>
-        <nav id="view-tabs" class="view-tabs" aria-label="화면 전환" hidden>
-          <button type="button" id="show-student" class="view-tab is-active" aria-pressed="true">
-            학생 화면
-          </button>
-          <button type="button" id="show-admin" class="view-tab" aria-pressed="false" hidden>
-            관리자 화면
-          </button>
-        </nav>
+        <button type="button" id="logout-button">로그아웃</button>
       </div>
     </header>
 
@@ -116,10 +116,8 @@
             />
           </div>
           <div class="actions">
-            <button type="button" id="save-record">이수내역 저장</button>
             <button type="button" id="add-course">+ 과목 추가</button>
           </div>
-          <p id="save-status" class="save-status" role="status" hidden></p>
           <p id="form-error" class="form-error" role="alert" hidden></p>
         </fieldset>
 
