@@ -9,18 +9,47 @@
   <body>
     <header class="top-bar">
       <h1 class="service-name">행정학과 맞춤형 졸업요건 통합관리 플랫폼</h1>
-      <nav class="view-tabs" aria-label="화면 전환">
-        <button type="button" id="show-student" class="view-tab is-active" aria-pressed="true">
-          학생 화면
-        </button>
-        <button type="button" id="show-admin" class="view-tab" aria-pressed="false">
-          관리자 화면
-        </button>
-      </nav>
+      <div class="top-actions">
+        <div id="session-bar" class="session-bar" hidden>
+          <span id="session-user"></span>
+          <button type="button" id="logout-button">로그아웃</button>
+        </div>
+        <nav id="view-tabs" class="view-tabs" aria-label="화면 전환" hidden>
+          <button type="button" id="show-student" class="view-tab is-active" aria-pressed="true">
+            학생 화면
+          </button>
+          <button type="button" id="show-admin" class="view-tab" aria-pressed="false" hidden>
+            관리자 화면
+          </button>
+        </nav>
+      </div>
     </header>
 
     <main class="content">
-      <div id="student-view">
+      <section id="login-view" class="login-view" aria-labelledby="login-title">
+        <h2 id="login-title" class="form-title">로그인</h2>
+        <div class="login-actions">
+          <button type="button" id="guest-enter" class="login-secondary">비회원으로 이용하기</button>
+          <button type="button" id="google-login" class="login-primary">Google 계정으로 로그인하기</button>
+          <button type="button" id="show-admin-login" class="login-secondary">관리자 로그인하기</button>
+        </div>
+        <form id="admin-login-form" class="admin-login-form" hidden>
+          <div class="field-row">
+            <label for="admin-login-id">아이디</label>
+            <input id="admin-login-id" type="text" autocomplete="username" placeholder="관리자 아이디" />
+          </div>
+          <div class="field-row">
+            <label for="admin-login-password">비밀번호</label>
+            <input id="admin-login-password" type="password" autocomplete="current-password" placeholder="비밀번호" />
+          </div>
+          <div class="actions">
+            <button type="submit" id="admin-login-submit" class="login-primary">로그인</button>
+          </div>
+        </form>
+        <p id="login-error" class="form-error" role="alert" hidden></p>
+      </section>
+
+      <div id="student-view" hidden>
       <div id="year-screen" class="status-message year-screen">
         <label for="admission-year">입학연도를 선택하세요</label>
         <select id="admission-year" aria-label="입학연도 선택">
@@ -254,6 +283,10 @@
       </section>
     </main>
 
+    <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore-compat.js"></script>
+    <script src="firebase.public.js"></script>
     <script src="supabase.public.js"></script>
     <script src="script.js"></script>
   </body>

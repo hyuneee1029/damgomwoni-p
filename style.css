@@ -41,6 +41,63 @@ body {
   font-weight: 700;
 }
 
+.top-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.session-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+#logout-button,
+.login-secondary,
+.login-primary {
+  padding: 8px 14px;
+  border-radius: 6px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#logout-button,
+.login-secondary {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.login-primary {
+  border: 0;
+  background: var(--accent);
+  color: #fff;
+}
+
+.login-primary:hover,
+.login-secondary:hover,
+#logout-button:hover {
+  border-color: var(--accent);
+}
+
+.login-primary:hover {
+  background: #163e59;
+}
+
+.login-primary:disabled,
+.login-secondary:disabled {
+  background: #9aa5b1;
+  color: #fff;
+  border-color: #9aa5b1;
+  cursor: not-allowed;
+}
+
 .view-tabs {
   display: flex;
   gap: 8px;
@@ -180,6 +237,40 @@ select:disabled,
 .form-title {
   margin: 0 0 20px;
   font-size: 1.1rem;
+}
+
+.login-view {
+  max-width: 480px;
+  margin: 0 auto;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 24px;
+}
+
+.login-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.login-actions button {
+  width: 100%;
+  padding: 10px 16px;
+}
+
+.admin-login-form {
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+.admin-login-form .field-row {
+  grid-template-columns: 88px 1fr;
+}
+
+#admin-login-submit {
+  padding: 8px 16px;
 }
 
 .field-row {
@@ -737,7 +828,8 @@ select:disabled,
   }
 
   .field-row,
-  .admin-view .field-row {
+  .admin-view .field-row,
+  .admin-login-form .field-row {
     grid-template-columns: 1fr;
     gap: 6px;
   }

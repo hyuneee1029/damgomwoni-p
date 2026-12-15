@@ -1843,7 +1843,16 @@ function saveAdminForm() {
   refreshStudentCourseList();
 }
 
+function isCurrentAdmin() {
+  const auth = window.DAMGOM_AUTH;
+  const user = auth && auth.currentUser;
+  return Boolean(user && user.uid === ADMIN_UID);
+}
+
 function setView(view) {
+  if (view === "admin" && !isCurrentAdmin()) {
+    view = "student";
+  }
   const isAdmin = view === "admin";
   studentView.hidden = isAdmin;
   adminView.hidden = !isAdmin;
@@ -1872,3 +1881,265 @@ fillAdminSelects();
 loadAdminState();
 renderAdminRecords();
 setView("student");
+
+const ADMIN_AUTH_EMAIL = "pa-admin@pa-graduation-checker.local";
+const ADMIN_UID = "AIhdCoofqzWwD1SkpAiQk4MLnWO2";
+
+const loginView = document.getElementById("login-view");
+const viewTabs = document.getElementById("view-tabs");
+const sessionBar = document.getElementById("session-bar");
+const sessionUser = document.getElementById("session-user");
+const logoutButton = document.getElementById("logout-button");
+const guestEnterButton = document.getElementById("guest-enter");
+const googleLoginButton = document.getElementById("google-login");
+const showAdminLoginButton = document.getElementById("show-admin-login");
+const adminLoginForm = document.getElementById("admin-login-form");
+const adminLoginIdInput = document.getElementById("admin-login-id");
+const adminLoginPasswordInput = document.getElementById("admin-login-password");
+const adminLoginSubmit = document.getElementById("admin-login-submit");
+const loginError = document.getElementById("login-error");
+
+let sessionMode = "";
+let loginBusy = false;
+let loginErrorHold = "";
+
+function showLoginError(message) {
+  loginError.hidden = false;
+  loginError.textContent = message;
+}
+
+function clearLoginError() {
+  loginError.hidden = true;
+  loginError.textContent = "";
+}
+
+function setLoginBusy(busy) {
+  loginBusy = busy;
+  guestEnterButton.disabled = busy;
+  googleLoginButton.disabled = busy;
+  showAdminLoginButton.disabled = busy;
+  adminLoginSubmit.disabled = busy;
+  adminLoginIdInput.disabled = busy;
+  adminLoginPasswordInput.disabled = busy;
+}
+
+function sessionLabel(mode) {
+  const auth = window.DAMGOM_AUTH;
+  const user = auth && auth.currentUser;
+  if (mode === "admin") {
+    return "관리자";
+  }
+  if (mode === "google" && user) {
+    return user.displayName || user.email || "Google 계정";
+  }
+  return "비회원";
+}
+
+function showLoginScreen() {
+  sessionMode = "";
+  adminLoginPasswordInput.value = "";
+  sessionUser.textContent = "";
+  loginView.hidden = false;
+  sessionBar.hidden = true;
+  viewTabs.hidden = true;
+  studentView.hidden = true;
+  adminView.hidden = true;
+  showAdminButton.hidden = true;
+  content.classList.remove("is-admin");
+  showStudentButton.classList.add("is-active");
+  showStudentButton.setAttribute("aria-pressed", "true");
+  showAdminButton.classList.remove("is-active");
+  showAdminButton.setAttribute("aria-pressed", "false");
+}
+
+function showApp(mode) {
+  const opening = !loginView.hidden || (studentView.hidden && adminView.hidden);
+  sessionMode = mode;
+  loginView.hidden = true;
+  viewTabs.hidden = false;
+  sessionBar.hidden = false;
+  sessionUser.textContent = sessionLabel(mode);
+  showAdminButton.hidden = mode !== "admin";
+  clearLoginError();
+  adminLoginPasswordInput.value = "";
+  if (opening || (mode !== "admin" && !adminView.hidden)) {
+    setView("student");
+  }
+}
+
+function loginErrorMessage(error) {
+  const code = error && error.code ? error.code : "";
+  if (
+    code === "auth/invalid-credential" ||
+    code === "auth/wrong-password" ||
+    code === "auth/user-not-found" ||
+    code === "auth/invalid-email"
+  ) {
+    return "아이디 또는 비밀번호가 올바르지 않습니다.";
+  }
+  if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
+    return "로그인 창이 닫혔습니다.";
+  }
+  if (code === "auth/popup-blocked") {
+    return "브라우저가 로그인 팝업을 차단했습니다.";
+  }
+  if (code === "auth/unauthorized-domain") {
+    return "이 주소에서는 Google 로그인을 사용할 수 없습니다.";
+  }
+  if (code === "auth/network-request-failed") {
+    return "네트워크 연결을 확인해 주세요.";
+  }
+  if (code === "auth/operation-not-allowed") {
+    return "이 로그인 방식이 활성화되어 있지 않습니다.";
+  }
+  return "로그인에 실패했습니다.";
+}
+
+function adminEmailFromLoginId(loginId) {
+  const id = String(loginId || "").trim().toLowerCase();
+  if (!id) {
+    return "";
+  }
+  if (id.indexOf("@") === -1) {
+    return id + "@pa-graduation-checker.local";
+  }
+  return id;
+}
+
+function enterGuest() {
+  if (loginBusy) {
+    return;
+  }
+  clearLoginError();
+  showApp("guest");
+}
+
+function loginWithGoogle() {
+  const auth = window.DAMGOM_AUTH;
+  if (!auth || typeof firebase === "undefined" || !firebase.auth || loginBusy) {
+    showLoginError("로그인 기능을 사용할 수 없습니다.");
+    return;
+  }
+  clearLoginError();
+  setLoginBusy(true);
+  const provider = new firebase.auth.GoogleAuthProvider();
+  auth.signInWithPopup(provider).then(function () {
+    setLoginBusy(false);
+  }).catch(function (error) {
+    var code = error && error.code ? String(error.code) : "";
+    var message = error && error.message ? String(error.message) : "";
+    message = message.replace(/apiKey=[^&\s]+/gi, "apiKey=(hidden)");
+    message = message.replace(/AIza[0-9A-Za-z_-]+/g, "(hidden)");
+    setLoginBusy(false);
+    console.error(error);
+    showLoginError(
+      "로그인에 실패했습니다." +
+        (code ? " (" + code + ")" : " (code 없음)") +
+        (message ? " " + message : "")
+    );
+  });
+}
+
+function loginAsAdmin(event) {
+  event.preventDefault();
+  const auth = window.DAMGOM_AUTH;
+  const loginId = adminLoginIdInput.value;
+  const password = adminLoginPasswordInput.value;
+  if (!auth || loginBusy) {
+    showLoginError("로그인 기능을 사용할 수 없습니다.");
+    return;
+  }
+  if (!String(loginId).trim() || !password) {
+    showLoginError("아이디와 비밀번호를 입력하세요.");
+    return;
+  }
+  if (adminEmailFromLoginId(loginId) !== ADMIN_AUTH_EMAIL) {
+    adminLoginPasswordInput.value = "";
+    showLoginError("관리자 아이디가 올바르지 않습니다.");
+    return;
+  }
+  clearLoginError();
+  setLoginBusy(true);
+  auth.signInWithEmailAndPassword(ADMIN_AUTH_EMAIL, password).then(function (result) {
+    adminLoginPasswordInput.value = "";
+    const user = result && result.user;
+    if (!user || user.uid !== ADMIN_UID) {
+      loginErrorHold = "관리자 권한이 없는 계정입니다.";
+      return auth.signOut();
+    }
+  }).catch(function (error) {
+    adminLoginPasswordInput.value = "";
+    if (loginErrorHold) {
+      showLoginError(loginErrorHold);
+      loginErrorHold = "";
+      return;
+    }
+    showLoginError(loginErrorMessage(error));
+  }).then(function () {
+    setLoginBusy(false);
+  });
+}
+
+function logout() {
+  const auth = window.DAMGOM_AUTH;
+  adminLoginPasswordInput.value = "";
+  clearLoginError();
+  sessionMode = "";
+  if (auth && auth.currentUser) {
+    auth.signOut().catch(function () {
+      showLoginScreen();
+    });
+    return;
+  }
+  showLoginScreen();
+}
+
+function applyAuthUser(user) {
+  if (!user) {
+    if (sessionMode === "guest") {
+      return;
+    }
+    showLoginScreen();
+    if (loginErrorHold) {
+      showLoginError(loginErrorHold);
+      loginErrorHold = "";
+    }
+    return;
+  }
+  if (user.uid === ADMIN_UID) {
+    showApp("admin");
+    return;
+  }
+  const providers = user.providerData || [];
+  const googleUser = providers.some(function (provider) {
+    return provider && provider.providerId === "google.com";
+  });
+  if (googleUser) {
+    showApp("google");
+    return;
+  }
+  loginErrorHold = "관리자 권한이 없는 계정입니다.";
+  if (window.DAMGOM_AUTH) {
+    window.DAMGOM_AUTH.signOut();
+  }
+}
+
+guestEnterButton.addEventListener("click", enterGuest);
+googleLoginButton.addEventListener("click", loginWithGoogle);
+showAdminLoginButton.addEventListener("click", function () {
+  adminLoginForm.hidden = !adminLoginForm.hidden;
+  clearLoginError();
+  if (!adminLoginForm.hidden) {
+    adminLoginIdInput.focus();
+  }
+});
+adminLoginForm.addEventListener("submit", loginAsAdmin);
+logoutButton.addEventListener("click", logout);
+
+showLoginScreen();
+
+if (window.DAMGOM_AUTH) {
+  window.DAMGOM_AUTH.onAuthStateChanged(applyAuthUser);
+} else {
+  showLoginError("로그인 기능을 사용할 수 없습니다.");
+}
