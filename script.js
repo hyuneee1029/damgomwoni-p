@@ -18,14 +18,6 @@ const GRADUATION_AREAS = [
   { area: "전필", required: 18 },
   { area: "복수전공", required: DOUBLE_MAJOR_REQUIRED }
 ];
-const REQUIRED_COURSES = [
-  { courseId: "internal-007", courseName: "행정학개론" },
-  { courseId: "internal-015", courseName: "인사행정론" },
-  { courseId: "internal-018", courseName: "조직론" },
-  { courseId: "internal-022", courseName: "재무행정론" },
-  { courseId: "internal-024", courseName: "지방행정론" },
-  { courseId: "internal-031", courseName: "P-실무프로젝트" }
-];
 
 const COURSES_2024 = [
   { id: "internal-001", 이수구분: "교필", 교과목명: "College English 1", 학점: "1" },
@@ -80,6 +72,8 @@ const yearScreen = document.getElementById("year-screen");
 const yearSelect = document.getElementById("admission-year");
 const statusMessage = document.getElementById("status-message");
 const courseForm = document.getElementById("course-form");
+const serviceSection = document.getElementById("service-section");
+const languageSection = document.getElementById("language-section");
 const areaSelect = document.getElementById("course-area");
 const areaTabs = document.getElementById("area-tabs");
 const registeredList = document.getElementById("registered-list");
@@ -119,6 +113,48 @@ const gradAreaBody = document.getElementById("grad-area-body");
 const doubleMajorInput = document.getElementById("double-major");
 
 const registeredCourses = [];
+const serviceActivities = [];
+const languageScores = [];
+const SERVICE_HOURS_REQUIRED = 30;
+const LANGUAGE_TESTS = [
+  { code: "toeic", label: "TOEIC" },
+  { code: "toeic-speaking", label: "TOEIC Speaking" },
+  { code: "toefl-ibt", label: "TOEFL (IBT)" },
+  { code: "opic", label: "OPIc" },
+  { code: "gtelp-2", label: "G-TELP Level 2" },
+  { code: "new-teps", label: "New TEPS" },
+  { code: "ielts", label: "IELTS" },
+  { code: "new-hsk", label: "신HSK" }
+];
+const LANGUAGE_STANDARDS_2023 = {
+  toeic: "750점 이상",
+  "toeic-speaking": "IM3 이상",
+  "toefl-ibt": "81점 이상",
+  opic: "IM2 이상",
+  "gtelp-2": "69점 이상",
+  "new-teps": "318점 이상",
+  ielts: "6.0 이상",
+  "new-hsk": "3급 이상"
+};
+const LANGUAGE_STANDARDS_2025 = {
+  toeic: "700점 이상",
+  "toeic-speaking": "IM3 이상",
+  "toefl-ibt": "80점 이상",
+  opic: "IM2 이상",
+  "gtelp-2": "65점 이상",
+  "new-teps": "310점 이상",
+  ielts: "6.0 이상",
+  "new-hsk": "3급 이상"
+};
+const LANGUAGE_STANDARDS = {
+  "2023": LANGUAGE_STANDARDS_2023,
+  "2024": LANGUAGE_STANDARDS_2023,
+  "2025": LANGUAGE_STANDARDS_2025,
+  "2026": LANGUAGE_STANDARDS_2025
+};
+const LANGUAGE_STANDARD_PROMPT = "입학연도를 선택하면 기준이 표시됩니다.";
+let serviceSeq = 1;
+let languageSeq = 1;
 let doubleMajorSelected = false;
 let registeredListExpanded = true;
 let selectedCourseIds = [];
@@ -223,6 +259,33 @@ function shortageOf(required, earned) {
   return roundCredits(Math.max(0, required - earned));
 }
 
+const REQUIRED_CATEGORY_CODES = ["교필", "전필"];
+
+function requiredCoursesFromCatalog(courses) {
+  const seen = {};
+  const list = [];
+  courses.forEach(function (course) {
+    if (!course || REQUIRED_CATEGORY_CODES.indexOf(course.이수구분) === -1 || !course.id || seen[course.id]) {
+      return;
+    }
+    seen[course.id] = true;
+    list.push({
+      courseId: course.id,
+      courseName: course.교과목명,
+      category: course.이수구분
+    });
+  });
+  list.sort(function (a, b) {
+    const categoryDiff =
+      REQUIRED_CATEGORY_CODES.indexOf(a.category) - REQUIRED_CATEGORY_CODES.indexOf(b.category);
+    if (categoryDiff !== 0) {
+      return categoryDiff;
+    }
+    return String(a.courseName).localeCompare(String(b.courseName), "ko");
+  });
+  return list;
+}
+
 function isRequiredCourseCompleted(courses, required) {
   return courses.some(function (item) {
     return isSameStudentCourse(item, {
@@ -282,7 +345,9 @@ function calculateGraduation(courses, doubleMajor, requirements) {
   const areasMet = areas.every(function (area) {
     return area.met;
   });
-  const requiredCourses = REQUIRED_COURSES.map(function (required) {
+  const requiredSource =
+    requirements && Array.isArray(requirements.requiredCourses) ? requirements.requiredCourses : [];
+  const requiredCourses = requiredSource.map(function (required) {
     return {
       courseId: required.courseId,
       courseName: required.courseName,
@@ -292,7 +357,7 @@ function calculateGraduation(courses, doubleMajor, requirements) {
   const requiredCompleted = requiredCourses.filter(function (course) {
     return course.met;
   }).length;
-  const requiredMet = requiredCompleted >= REQUIRED_COURSES.length;
+  const requiredMet = requiredCompleted >= requiredCourses.length;
   const totalMet = totalEarned >= requirements.totalCredits;
 
   return {
@@ -304,7 +369,7 @@ function calculateGraduation(courses, doubleMajor, requirements) {
     doubleMajor: Boolean(doubleMajor),
     requiredCourses: requiredCourses,
     requiredCompleted: requiredCompleted,
-    requiredTotal: REQUIRED_COURSES.length,
+    requiredTotal: requiredCourses.length,
     requiredMet: requiredMet,
     graduated: totalMet && areasMet && requiredMet
   };
@@ -614,6 +679,371 @@ function renderRegisteredCourses() {
   renderGraduation();
 }
 
+const serviceNameInput = document.getElementById("service-name");
+const serviceDateInput = document.getElementById("service-date");
+const serviceHoursInput = document.getElementById("service-hours");
+const addServiceButton = document.getElementById("add-service");
+const serviceError = document.getElementById("service-error");
+const serviceTotal = document.getElementById("service-total");
+const serviceEmpty = document.getElementById("service-empty");
+const serviceTable = document.getElementById("service-table");
+const serviceBody = document.getElementById("service-body");
+const gradVolunteerCondition = document.getElementById("grad-volunteer-condition");
+
+function createServiceId() {
+  const id = "service-" + serviceSeq;
+  serviceSeq += 1;
+  return id;
+}
+
+function noteServiceId(id) {
+  const match = /^service-(\d+)$/.exec(id);
+  if (!match) {
+    return;
+  }
+  const number = Number(match[1]);
+  if (number >= serviceSeq) {
+    serviceSeq = number + 1;
+  }
+}
+
+function totalServiceHours() {
+  return roundCredits(
+    serviceActivities.reduce(function (sum, item) {
+      return sum + item.hours;
+    }, 0)
+  );
+}
+
+function showServiceError(message) {
+  serviceError.hidden = false;
+  serviceError.textContent = message;
+}
+
+function clearServiceError() {
+  serviceError.hidden = true;
+  serviceError.textContent = "";
+}
+
+function renderVolunteer() {
+  const total = totalServiceHours();
+  const met = total >= SERVICE_HOURS_REQUIRED;
+  serviceTotal.textContent = formatCredits(total) + "시간 / " + SERVICE_HOURS_REQUIRED + "시간";
+  serviceTotal.classList.toggle("status-met", met);
+  serviceTotal.classList.toggle("status-unmet", !met);
+
+  gradVolunteerCondition.textContent =
+    "누적 봉사시간 " + SERVICE_HOURS_REQUIRED + "시간 이상: " + (met ? "충족" : "미충족");
+  setStatus(gradVolunteerCondition, met);
+
+  serviceBody.innerHTML = "";
+  if (serviceActivities.length === 0) {
+    serviceEmpty.hidden = false;
+    serviceTable.hidden = true;
+    return;
+  }
+
+  serviceEmpty.hidden = true;
+  serviceTable.hidden = false;
+  serviceActivities.forEach(function (item) {
+    const row = document.createElement("tr");
+    const nameCell = document.createElement("td");
+    const dateCell = document.createElement("td");
+    const hoursCell = document.createElement("td");
+    const actionCell = document.createElement("td");
+    const deleteButton = document.createElement("button");
+    nameCell.textContent = item.name;
+    dateCell.textContent = item.date;
+    hoursCell.textContent = formatCredits(item.hours);
+    deleteButton.type = "button";
+    deleteButton.className = "delete-course";
+    deleteButton.textContent = "삭제";
+    deleteButton.addEventListener("click", function () {
+      removeServiceActivity(item.id);
+    });
+    actionCell.appendChild(deleteButton);
+    row.appendChild(nameCell);
+    row.appendChild(dateCell);
+    row.appendChild(hoursCell);
+    row.appendChild(actionCell);
+    serviceBody.appendChild(row);
+  });
+}
+
+function addServiceActivity() {
+  const name = serviceNameInput.value.trim();
+  const date = serviceDateInput.value;
+  const hours = parseCredits(serviceHoursInput.value);
+
+  if (!date) {
+    showServiceError("활동 날짜를 선택하세요.");
+    return;
+  }
+
+  if (hours === null || hours <= 0) {
+    showServiceError("봉사시간은 0보다 큰 숫자로 입력하세요.");
+    return;
+  }
+
+  serviceActivities.push({
+    id: createServiceId(),
+    name: name,
+    date: date,
+    hours: hours
+  });
+  serviceNameInput.value = "";
+  serviceDateInput.value = "";
+  serviceHoursInput.value = "";
+  clearServiceError();
+  renderVolunteer();
+}
+
+function removeServiceActivity(id) {
+  const index = serviceActivities.findIndex(function (item) {
+    return item.id === id;
+  });
+  if (index === -1) {
+    return;
+  }
+  serviceActivities.splice(index, 1);
+  clearServiceError();
+  renderVolunteer();
+}
+
+function cloneServiceActivities(list) {
+  if (!Array.isArray(list)) {
+    return [];
+  }
+  return list.map(function (item) {
+    return {
+      id: item.id,
+      name: item.name,
+      date: item.date,
+      hours: item.hours
+    };
+  });
+}
+
+function restoreServiceActivities(list) {
+  const activities = cloneServiceActivities(list);
+  serviceActivities.splice(0, serviceActivities.length);
+  activities.forEach(function (item) {
+    if (!item || typeof item.id !== "string" || item.id === "") {
+      return;
+    }
+    if (typeof item.date !== "string" || item.date === "") {
+      return;
+    }
+    const hours = typeof item.hours === "number" ? item.hours : Number(item.hours);
+    if (!Number.isFinite(hours) || hours <= 0) {
+      return;
+    }
+    noteServiceId(item.id);
+    serviceActivities.push({
+      id: item.id,
+      name: typeof item.name === "string" ? item.name : "",
+      date: item.date,
+      hours: roundCredits(hours)
+    });
+  });
+  renderVolunteer();
+}
+
+const languageTypeSelect = document.getElementById("language-type");
+const languageDateInput = document.getElementById("language-date");
+const languageMetInput = document.getElementById("language-met");
+const languageStandard = document.getElementById("language-standard");
+const addLanguageButton = document.getElementById("add-language");
+const languageError = document.getElementById("language-error");
+const languageEmpty = document.getElementById("language-empty");
+const languageTable = document.getElementById("language-table");
+const languageBody = document.getElementById("language-body");
+const gradLanguageCondition = document.getElementById("grad-language-condition");
+
+function createLanguageId() {
+  const id = "language-" + languageSeq;
+  languageSeq += 1;
+  return id;
+}
+
+function noteLanguageId(id) {
+  const match = /^language-(\d+)$/.exec(id);
+  if (!match) {
+    return;
+  }
+  const number = Number(match[1]);
+  if (number >= languageSeq) {
+    languageSeq = number + 1;
+  }
+}
+
+function languageTestLabel(code) {
+  const test = LANGUAGE_TESTS.find(function (item) {
+    return item.code === code;
+  });
+  return test ? test.label : "";
+}
+
+function languageStandardText(code) {
+  const table = LANGUAGE_STANDARDS[yearSelect.value];
+  if (!table) {
+    return LANGUAGE_STANDARD_PROMPT;
+  }
+  if (!code || !table[code]) {
+    return "어학성적을 선택하면 기준이 표시됩니다.";
+  }
+  return table[code];
+}
+
+function showLanguageError(message) {
+  languageError.hidden = false;
+  languageError.textContent = message;
+}
+
+function clearLanguageError() {
+  languageError.hidden = true;
+  languageError.textContent = "";
+}
+
+function renderLanguage() {
+  languageStandard.textContent = languageStandardText(languageTypeSelect.value);
+  const met = languageScores.some(function (item) {
+    return item.met === true;
+  });
+  gradLanguageCondition.textContent = "어학요건: " + (met ? "충족" : "미충족");
+  setStatus(gradLanguageCondition, met);
+
+  languageBody.innerHTML = "";
+  if (languageScores.length === 0) {
+    languageEmpty.hidden = false;
+    languageTable.hidden = true;
+    return;
+  }
+
+  languageEmpty.hidden = true;
+  languageTable.hidden = false;
+  languageScores.forEach(function (item) {
+    const row = document.createElement("tr");
+    const typeCell = document.createElement("td");
+    const dateCell = document.createElement("td");
+    const standardCell = document.createElement("td");
+    const metCell = document.createElement("td");
+    const actionCell = document.createElement("td");
+    const metBox = document.createElement("input");
+    const deleteButton = document.createElement("button");
+    typeCell.textContent = languageTestLabel(item.type);
+    dateCell.textContent = item.date;
+    standardCell.textContent = languageStandardText(item.type);
+    metBox.type = "checkbox";
+    metBox.checked = item.met === true;
+    metBox.setAttribute("aria-label", languageTestLabel(item.type) + " 기준 충족");
+    metBox.addEventListener("change", function () {
+      setLanguageMet(item.id, metBox.checked);
+    });
+    metCell.className = "language-met-cell";
+    metCell.appendChild(metBox);
+    deleteButton.type = "button";
+    deleteButton.className = "delete-course";
+    deleteButton.textContent = "삭제";
+    deleteButton.addEventListener("click", function () {
+      removeLanguageScore(item.id);
+    });
+    actionCell.appendChild(deleteButton);
+    row.appendChild(typeCell);
+    row.appendChild(dateCell);
+    row.appendChild(standardCell);
+    row.appendChild(metCell);
+    row.appendChild(actionCell);
+    languageBody.appendChild(row);
+  });
+}
+
+function addLanguageScore() {
+  const type = languageTypeSelect.value;
+  const date = languageDateInput.value;
+
+  if (!type || !languageTestLabel(type)) {
+    showLanguageError("어학성적을 선택하세요.");
+    return;
+  }
+
+  if (!date) {
+    showLanguageError("취득 날짜를 선택하세요.");
+    return;
+  }
+
+  languageScores.push({
+    id: createLanguageId(),
+    type: type,
+    date: date,
+    met: languageMetInput.checked === true
+  });
+  languageTypeSelect.value = "";
+  languageDateInput.value = "";
+  languageMetInput.checked = false;
+  clearLanguageError();
+  renderLanguage();
+}
+
+function setLanguageMet(id, met) {
+  const item = languageScores.find(function (score) {
+    return score.id === id;
+  });
+  if (!item) {
+    return;
+  }
+  item.met = met === true;
+  clearLanguageError();
+  renderLanguage();
+}
+
+function removeLanguageScore(id) {
+  const index = languageScores.findIndex(function (item) {
+    return item.id === id;
+  });
+  if (index === -1) {
+    return;
+  }
+  languageScores.splice(index, 1);
+  clearLanguageError();
+  renderLanguage();
+}
+
+function cloneLanguageScores(list) {
+  if (!Array.isArray(list)) {
+    return [];
+  }
+  return list.map(function (item) {
+    return {
+      id: item.id,
+      type: item.type,
+      date: item.date,
+      met: item.met === true
+    };
+  });
+}
+
+function restoreLanguageScores(list) {
+  const scores = cloneLanguageScores(list);
+  languageScores.splice(0, languageScores.length);
+  scores.forEach(function (item) {
+    if (!item || typeof item.id !== "string" || item.id === "") {
+      return;
+    }
+    if (!languageTestLabel(item.type) || typeof item.date !== "string" || item.date === "") {
+      return;
+    }
+    noteLanguageId(item.id);
+    languageScores.push({
+      id: item.id,
+      type: item.type,
+      date: item.date,
+      met: item.met === true
+    });
+  });
+  renderLanguage();
+}
+
 function addManualCourse(category, admissionYear) {
   const courseName = nameInput.value.trim();
   const credits = parseCredits(creditsInput.value);
@@ -803,6 +1233,8 @@ function hideStatus() {
 
 function showPrompt() {
   courseForm.hidden = true;
+  serviceSection.hidden = true;
+  languageSection.hidden = true;
   registeredWrap.hidden = true;
   graduationPanel.hidden = true;
   yearScreen.hidden = false;
@@ -812,6 +1244,8 @@ function showPrompt() {
 
 function showLoading() {
   courseForm.hidden = true;
+  serviceSection.hidden = true;
+  languageSection.hidden = true;
   registeredWrap.hidden = true;
   graduationPanel.hidden = true;
   yearScreen.hidden = false;
@@ -821,6 +1255,8 @@ function showLoading() {
 
 function showNoData() {
   courseForm.hidden = false;
+  serviceSection.hidden = false;
+  languageSection.hidden = false;
   registeredWrap.hidden = true;
   graduationPanel.hidden = true;
   yearScreen.hidden = false;
@@ -830,6 +1266,8 @@ function showNoData() {
 
 function showConnectionFailure() {
   courseForm.hidden = false;
+  serviceSection.hidden = false;
+  languageSection.hidden = false;
   registeredWrap.hidden = true;
   graduationPanel.hidden = true;
   yearScreen.hidden = false;
@@ -841,6 +1279,8 @@ function showCourseForm() {
   hideStatus();
   yearScreen.hidden = false;
   courseForm.hidden = false;
+  serviceSection.hidden = false;
+  languageSection.hidden = false;
   registeredWrap.hidden = false;
   graduationPanel.hidden = false;
   enableCourseEntry();
@@ -1251,6 +1691,7 @@ function loadAdmissionYear(year) {
         failPendingStudentRecord();
         return;
       }
+      requirements.requiredCourses = requiredCoursesFromCatalog(courses);
       yearCatalog = courses;
       yearRequirements = requirements;
       loadedYear = String(numericYear);
@@ -1271,6 +1712,7 @@ function loadAdmissionYear(year) {
 yearSelect.addEventListener("change", function () {
   const year = yearSelect.value;
   clearError();
+  renderLanguage();
 
   if (!year) {
     catalogRequest += 1;
@@ -1311,6 +1753,9 @@ toggleRegisteredButton.addEventListener("click", function () {
 });
 
 addButton.addEventListener("click", addCourse);
+addServiceButton.addEventListener("click", addServiceActivity);
+addLanguageButton.addEventListener("click", addLanguageScore);
+languageTypeSelect.addEventListener("change", renderLanguage);
 
 doubleMajorInput.addEventListener("change", function () {
   doubleMajorSelected = doubleMajorInput.checked;
@@ -1319,12 +1764,11 @@ doubleMajorInput.addEventListener("change", function () {
 
 fillAreaOptions();
 renderRegisteredCourses();
+renderVolunteer();
+renderLanguage();
 showPrompt();
 
 const ADMIN_STORAGE_KEY = "courseNameMatches";
-const ADMIN_CATEGORIES = ["전필", "전선", "교필", "교선", "계교"];
-const STORED_ADMIN_CATEGORIES = ["전필", "전선", "교필", "교선", "계교", "일교", "복수전공"];
-const ADMIN_GRADES = ["1학년", "2학년", "3학년", "4학년", "전체 학년"];
 
 const content = document.querySelector(".content");
 const studentView = document.getElementById("student-view");
@@ -1334,9 +1778,6 @@ const showAdminButton = document.getElementById("show-admin");
 const adminFormTitle = document.getElementById("admin-form-title");
 const adminOriginalSelect = document.getElementById("admin-original");
 const adminChangedInput = document.getElementById("admin-changed");
-const adminCategorySelect = document.getElementById("admin-category");
-const adminCreditsInput = document.getElementById("admin-credits");
-const adminGradeSelect = document.getElementById("admin-grade");
 const adminSaveButton = document.getElementById("admin-save");
 const adminCancelButton = document.getElementById("admin-cancel");
 const adminError = document.getElementById("admin-error");
@@ -1359,11 +1800,7 @@ function isValidAdminRecord(record) {
     typeof record.originalCourseId === "string" &&
     typeof record.originalName === "string" &&
     typeof record.changedName === "string" &&
-    record.changedName.trim() !== "" &&
-    STORED_ADMIN_CATEGORIES.indexOf(record.category) !== -1 &&
-    Number.isInteger(record.credits) &&
-    record.credits >= 0 &&
-    ADMIN_GRADES.indexOf(record.grade) !== -1
+    record.changedName.trim() !== ""
   );
 }
 
@@ -1431,22 +1868,43 @@ function formatAdminCourseName(record) {
   return formatLinkedCourseName(record.changedName, record.originalName);
 }
 
+function findAdminLinkTarget(record, linkByCourseId) {
+  const changedName = String(record.changedName || "").trim();
+  const byId = record.originalCourseId
+    ? yearCatalog.find(function (course) {
+        return course.id === record.originalCourseId && !linkByCourseId[course.id];
+      })
+    : null;
+  const byName = changedName
+    ? yearCatalog.find(function (course) {
+        return (
+          !linkByCourseId[course.id] &&
+          String(course.교과목명).trim() === changedName &&
+          (!byId || course.id !== byId.id)
+        );
+      })
+    : null;
+
+  if (byId && String(byId.교과목명).trim() === changedName) {
+    return byId;
+  }
+  if (byName) {
+    return byName;
+  }
+  return byId;
+}
+
 function getStudentCourses() {
   const linkByCourseId = {};
-  const addedCourses = [];
 
   adminRecords.forEach(function (record) {
-    const catalogCourse = yearCatalog.find(function (course) {
-      return course.id === record.originalCourseId;
-    });
-    if (catalogCourse) {
-      linkByCourseId[catalogCourse.id] = record;
-      return;
+    const target = findAdminLinkTarget(record, linkByCourseId);
+    if (target) {
+      linkByCourseId[target.id] = record;
     }
-    addedCourses.push(record);
   });
 
-  const courses = yearCatalog.map(function (course) {
+  return yearCatalog.map(function (course) {
     const link = linkByCourseId[course.id];
     if (!link) {
       return {
@@ -1459,29 +1917,18 @@ function getStudentCourses() {
       };
     }
 
-    const originalName = link.originalName || course.교과목명;
+    const currentName = String(link.changedName || "").trim() || course.교과목명;
+    const originalName = String(link.originalName || "").trim();
+    const shownOriginal = originalName && originalName !== currentName ? originalName : "";
     return {
       courseId: course.id,
-      category: link.category,
-      courseName: link.changedName,
-      originalName: originalName,
-      displayName: formatLinkedCourseName(link.changedName, originalName),
+      category: course.이수구분,
+      courseName: currentName,
+      originalName: shownOriginal,
+      displayName: formatLinkedCourseName(currentName, shownOriginal),
       credits: course.학점
     };
   });
-
-  addedCourses.forEach(function (record) {
-    courses.push({
-      courseId: record.id,
-      category: record.category,
-      courseName: record.changedName,
-      originalName: record.originalName,
-      displayName: formatLinkedCourseName(record.changedName, record.originalName),
-      credits: String(record.credits)
-    });
-  });
-
-  return courses;
 }
 
 function findLinkedStudentCourse(item) {
@@ -1550,20 +1997,6 @@ function clearAdminError() {
 }
 
 function fillAdminSelects() {
-  ADMIN_CATEGORIES.forEach(function (category) {
-    const option = document.createElement("option");
-    option.value = category;
-    option.textContent = category;
-    adminCategorySelect.appendChild(option);
-  });
-
-  ADMIN_GRADES.forEach(function (grade) {
-    const option = document.createElement("option");
-    option.value = grade;
-    option.textContent = grade;
-    adminGradeSelect.appendChild(option);
-  });
-
   const nameCounts = {};
   COURSES_2024.forEach(function (course) {
     nameCounts[course.교과목명] = (nameCounts[course.교과목명] || 0) + 1;
@@ -1580,47 +2013,6 @@ function fillAdminSelects() {
   });
 }
 
-function setAdminCategoryOptions(selectedCategory) {
-  Array.prototype.forEach.call(
-    adminCategorySelect.querySelectorAll("option[data-legacy]"),
-    function (option) {
-      option.remove();
-    }
-  );
-
-  if (
-    selectedCategory &&
-    ADMIN_CATEGORIES.indexOf(selectedCategory) === -1 &&
-    STORED_ADMIN_CATEGORIES.indexOf(selectedCategory) !== -1
-  ) {
-    const option = document.createElement("option");
-    option.value = selectedCategory;
-    option.textContent = selectedCategory;
-    option.setAttribute("data-legacy", "true");
-    adminCategorySelect.appendChild(option);
-  }
-
-  adminCategorySelect.value = selectedCategory || "";
-}
-
-function isSelectableAdminCategory(category) {
-  if (ADMIN_CATEGORIES.indexOf(category) !== -1) {
-    return true;
-  }
-  if (!editingAdminId) {
-    return false;
-  }
-
-  const current = adminRecords.find(function (record) {
-    return record.id === editingAdminId;
-  });
-  return Boolean(
-    current &&
-      current.category === category &&
-      STORED_ADMIN_CATEGORIES.indexOf(category) !== -1
-  );
-}
-
 function resetAdminForm() {
   editingAdminId = "";
   adminFormTitle.textContent = "교과목 등록";
@@ -1628,28 +2020,11 @@ function resetAdminForm() {
   adminCancelButton.hidden = true;
   adminOriginalSelect.value = "";
   adminChangedInput.value = "";
-  setAdminCategoryOptions("");
-  adminCreditsInput.value = "";
-  adminGradeSelect.value = "";
   clearAdminError();
 }
 
-function parseAdminCredits(value) {
-  const text = String(value).trim();
-  if (!/^\d+$/.test(text)) {
-    return null;
-  }
-
-  const credits = Number(text);
-  if (!Number.isInteger(credits) || credits < 0) {
-    return null;
-  }
-
-  return credits;
-}
-
 function readAdminForm() {
-  const originalCourseId = adminOriginalSelect.value;
+  let originalCourseId = adminOriginalSelect.value;
   let originalName = "";
 
   if (originalCourseId) {
@@ -1661,6 +2036,19 @@ function readAdminForm() {
       return null;
     }
     originalName = course.교과목명;
+  } else if (editingAdminId) {
+    const existing = adminRecords.find(function (record) {
+      return record.id === editingAdminId;
+    });
+    if (existing && existing.originalCourseId && !originalOptionExists(existing.originalCourseId)) {
+      originalCourseId = existing.originalCourseId;
+      originalName = existing.originalName;
+    }
+  }
+
+  if (!originalCourseId && !editingAdminId) {
+    showAdminError("기존(구) 과목명을 선택하세요.");
+    return null;
   }
 
   const changedName = adminChangedInput.value.trim();
@@ -1669,31 +2057,10 @@ function readAdminForm() {
     return null;
   }
 
-  const category = adminCategorySelect.value;
-  if (!isSelectableAdminCategory(category)) {
-    showAdminError("이수구분을 선택하세요.");
-    return null;
-  }
-
-  const credits = parseAdminCredits(adminCreditsInput.value);
-  if (credits === null) {
-    showAdminError("학점은 0 이상의 정수로 입력하세요.");
-    return null;
-  }
-
-  const grade = adminGradeSelect.value;
-  if (ADMIN_GRADES.indexOf(grade) === -1) {
-    showAdminError("학년을 선택하세요.");
-    return null;
-  }
-
   return {
     originalCourseId: originalCourseId,
     originalName: originalName,
-    changedName: changedName,
-    category: category,
-    credits: credits,
-    grade: grade
+    changedName: changedName
   };
 }
 
@@ -1713,9 +2080,6 @@ function renderAdminRecords() {
     const row = document.createElement("tr");
     const idCell = document.createElement("td");
     const nameCell = document.createElement("td");
-    const categoryCell = document.createElement("td");
-    const creditCell = document.createElement("td");
-    const gradeCell = document.createElement("td");
     const actionCell = document.createElement("td");
     const actions = document.createElement("div");
     const editButton = document.createElement("button");
@@ -1723,9 +2087,6 @@ function renderAdminRecords() {
 
     idCell.textContent = record.id;
     nameCell.textContent = formatAdminCourseName(record);
-    categoryCell.textContent = record.category;
-    creditCell.textContent = String(record.credits);
-    gradeCell.textContent = record.grade;
 
     editButton.type = "button";
     editButton.className = "edit-course";
@@ -1747,9 +2108,6 @@ function renderAdminRecords() {
     actionCell.appendChild(actions);
     row.appendChild(idCell);
     row.appendChild(nameCell);
-    row.appendChild(categoryCell);
-    row.appendChild(creditCell);
-    row.appendChild(gradeCell);
     row.appendChild(actionCell);
     adminBody.appendChild(row);
   });
@@ -1771,9 +2129,6 @@ function startAdminEdit(recordId) {
     ? record.originalCourseId
     : "";
   adminChangedInput.value = record.changedName;
-  setAdminCategoryOptions(record.category);
-  adminCreditsInput.value = String(record.credits);
-  adminGradeSelect.value = record.grade;
   clearAdminError();
   adminChangedInput.focus();
 }
@@ -1819,24 +2174,25 @@ function saveAdminForm() {
       return;
     }
 
-    adminRecords[index] = {
+    const existing = adminRecords[index];
+    const nextRecord = {
       id: editingAdminId,
       originalCourseId: formValue.originalCourseId,
       originalName: formValue.originalName,
-      changedName: formValue.changedName,
-      category: formValue.category,
-      credits: formValue.credits,
-      grade: formValue.grade
+      changedName: formValue.changedName
     };
+    ["category", "credits", "grade"].forEach(function (key) {
+      if (Object.prototype.hasOwnProperty.call(existing, key)) {
+        nextRecord[key] = existing[key];
+      }
+    });
+    adminRecords[index] = nextRecord;
   } else {
     adminRecords.push({
       id: createAdminId(),
       originalCourseId: formValue.originalCourseId,
       originalName: formValue.originalName,
-      changedName: formValue.changedName,
-      category: formValue.category,
-      credits: formValue.credits,
-      grade: formValue.grade
+      changedName: formValue.changedName
     });
   }
 
@@ -1866,6 +2222,9 @@ function setView(view) {
   showAdminButton.setAttribute("aria-pressed", String(isAdmin));
   if (!isAdmin) {
     refreshStudentCourseList();
+  } else {
+    ensureBoardLoaded("faq");
+    ensureBoardLoaded("notice");
   }
 }
 
@@ -2091,7 +2450,9 @@ function parkGuestDraft() {
   guestDraft = {
     admissionYear: yearSelect.value,
     registeredCourses: cloneCourses(registeredCourses),
-    doubleMajorSelected: doubleMajorSelected
+    doubleMajorSelected: doubleMajorSelected,
+    serviceActivities: cloneServiceActivities(serviceActivities),
+    languageScores: cloneLanguageScores(languageScores)
   };
 }
 
@@ -2104,8 +2465,12 @@ function clearVisibleStudentRecord() {
   catalogRequest += 1;
   discardYearData();
   yearSelect.value = "";
+  serviceActivities.splice(0, serviceActivities.length);
+  languageScores.splice(0, languageScores.length);
   showPrompt();
   renderRegisteredCourses();
+  renderVolunteer();
+  renderLanguage();
 }
 
 function resetGraduationDisplay() {
@@ -2173,8 +2538,12 @@ function restoreRecord(record) {
   if (!year) {
     pendingRecord = null;
     clearVisibleStudentRecord();
+    restoreServiceActivities(record.serviceActivities);
+    restoreLanguageScores(record.languageScores);
     return;
   }
+  restoreServiceActivities(record.serviceActivities);
+  restoreLanguageScores(record.languageScores);
   if (loadedYear === year && yearRequirements) {
     applyPendingStudentRecord();
     return;
@@ -2456,6 +2825,42 @@ adminLoginForm.addEventListener("submit", loginAsAdmin);
 logoutButton.addEventListener("click", logout);
 saveRecordButton.addEventListener("click", saveStudentRecord);
 
+const studentMenuTabs = document.querySelectorAll("#student-menu [data-student-panel]");
+const studentPanels = {
+  input: document.getElementById("student-panel-input"),
+  result: document.getElementById("student-panel-result"),
+  faq: document.getElementById("student-panel-faq"),
+  notice: document.getElementById("student-panel-notice")
+};
+
+function setStudentMenu(name) {
+  if (!studentPanels[name]) {
+    return;
+  }
+  Object.keys(studentPanels).forEach(function (key) {
+    studentPanels[key].hidden = key !== name;
+  });
+  studentMenuTabs.forEach(function (tab) {
+    const active = tab.getAttribute("data-student-panel") === name;
+    tab.classList.toggle("is-active", active);
+    tab.setAttribute("aria-selected", active ? "true" : "false");
+  });
+  if (name === "result") {
+    renderGraduation();
+  }
+  renderVolunteer();
+  renderLanguage();
+  if (name === "faq" || name === "notice") {
+    ensureBoardLoaded(name);
+  }
+}
+
+studentMenuTabs.forEach(function (tab) {
+  tab.addEventListener("click", function () {
+    setStudentMenu(tab.getAttribute("data-student-panel"));
+  });
+});
+
 showLoginScreen();
 
 if (window.DAMGOM_AUTH) {
@@ -2463,3 +2868,726 @@ if (window.DAMGOM_AUTH) {
 } else {
   showLoginError("로그인 기능을 사용할 수 없습니다.");
 }
+
+const faqStatus = document.getElementById("faq-status");
+const faqEmpty = document.getElementById("faq-empty");
+const faqList = document.getElementById("faq-list");
+const noticeStatus = document.getElementById("notice-status");
+const noticeEmpty = document.getElementById("notice-empty");
+const noticeList = document.getElementById("notice-list");
+const faqFormTitle = document.getElementById("faq-form-title");
+const faqQuestionInput = document.getElementById("faq-question");
+const faqAnswerInput = document.getElementById("faq-answer");
+const faqSortOrderInput = document.getElementById("faq-sort-order");
+const faqCancelButton = document.getElementById("faq-cancel");
+const faqSaveButton = document.getElementById("faq-save");
+const faqFormError = document.getElementById("faq-form-error");
+const faqAdminEmpty = document.getElementById("faq-admin-empty");
+const faqAdminList = document.getElementById("faq-admin-list");
+const noticeFormTitle = document.getElementById("notice-form-title");
+const noticeTitleInput = document.getElementById("notice-title");
+const noticeBodyInput = document.getElementById("notice-body");
+const noticePinnedInput = document.getElementById("notice-pinned");
+const noticeCancelButton = document.getElementById("notice-cancel");
+const noticeSaveButton = document.getElementById("notice-save");
+const noticeFormError = document.getElementById("notice-form-error");
+const noticeAdminEmpty = document.getElementById("notice-admin-empty");
+const noticeAdminList = document.getElementById("notice-admin-list");
+
+let faqItems = [];
+let noticeItems = [];
+let faqLoadState = "";
+let noticeLoadState = "";
+let faqLoadError = "";
+let noticeLoadError = "";
+let faqLoadToken = 0;
+let noticeLoadToken = 0;
+let editingFaqId = "";
+let editingNoticeId = "";
+let faqWriteBusy = false;
+let noticeWriteBusy = false;
+
+function boardDb() {
+  return window.DAMGOM_FIRESTORE;
+}
+
+function hasVisibleBoardText(value) {
+  return typeof value === "string" && value.replace(/\s/g, "").length > 0;
+}
+
+function boardTextError(value, maxLength, emptyMessage, lengthMessage) {
+  const text = typeof value === "string" ? value : "";
+  if (!hasVisibleBoardText(text)) {
+    return emptyMessage;
+  }
+  if (text.length > maxLength) {
+    return lengthMessage;
+  }
+  return "";
+}
+
+function boardSortOrder(value) {
+  const text = String(value == null ? "" : value).trim();
+  if (!/^(0|[1-9][0-9]*)$/.test(text)) {
+    return null;
+  }
+  const order = Number(text);
+  if (!Number.isSafeInteger(order) || order < 0) {
+    return null;
+  }
+  return order;
+}
+
+function boardTime(value) {
+  if (!value || typeof value.toMillis !== "function") {
+    return 0;
+  }
+  const time = value.toMillis();
+  return Number.isFinite(time) ? time : 0;
+}
+
+function formatBoardTime(value) {
+  if (!value || typeof value.toDate !== "function") {
+    return "";
+  }
+  const date = value.toDate();
+  if (Number.isNaN(date.getTime())) {
+    return "";
+  }
+  function pad(number) {
+    return number < 10 ? "0" + number : String(number);
+  }
+  return (
+    date.getFullYear() +
+    "." +
+    pad(date.getMonth() + 1) +
+    "." +
+    pad(date.getDate()) +
+    " " +
+    pad(date.getHours()) +
+    ":" +
+    pad(date.getMinutes())
+  );
+}
+
+function boardMetaText(item) {
+  const created = formatBoardTime(item.createdAt);
+  const updated = formatBoardTime(item.updatedAt);
+  const parts = [];
+  if (created) {
+    parts.push("등록 " + created);
+  }
+  if (updated && boardTime(item.updatedAt) !== boardTime(item.createdAt)) {
+    parts.push("수정 " + updated);
+  }
+  return parts.join(" · ");
+}
+
+function sortFaqItems(items) {
+  return items.slice().sort(function (a, b) {
+    if (a.sortOrder !== b.sortOrder) {
+      return a.sortOrder - b.sortOrder;
+    }
+    const createdDiff = boardTime(a.createdAt) - boardTime(b.createdAt);
+    if (createdDiff !== 0) {
+      return createdDiff;
+    }
+    if (a.id < b.id) {
+      return -1;
+    }
+    if (a.id > b.id) {
+      return 1;
+    }
+    return 0;
+  });
+}
+
+function sortNoticeItems(items) {
+  return items.slice().sort(function (a, b) {
+    if (a.pinned !== b.pinned) {
+      return a.pinned ? -1 : 1;
+    }
+    const createdDiff = boardTime(b.createdAt) - boardTime(a.createdAt);
+    if (createdDiff !== 0) {
+      return createdDiff;
+    }
+    if (a.id < b.id) {
+      return 1;
+    }
+    if (a.id > b.id) {
+      return -1;
+    }
+    return 0;
+  });
+}
+
+function readFaqDoc(doc) {
+  const data = doc.data() || {};
+  return {
+    id: doc.id,
+    question: typeof data.question === "string" ? data.question : "",
+    answer: typeof data.answer === "string" ? data.answer : "",
+    sortOrder: typeof data.sortOrder === "number" && Number.isFinite(data.sortOrder) ? data.sortOrder : 0,
+    createdAt: data.createdAt || null,
+    updatedAt: data.updatedAt || null
+  };
+}
+
+function readNoticeDoc(doc) {
+  const data = doc.data() || {};
+  return {
+    id: doc.id,
+    title: typeof data.title === "string" ? data.title : "",
+    body: typeof data.body === "string" ? data.body : "",
+    pinned: data.pinned === true,
+    createdAt: data.createdAt || null,
+    updatedAt: data.updatedAt || null
+  };
+}
+
+function showBoardMessage(statusEl, message, isError) {
+  statusEl.hidden = message === "";
+  statusEl.textContent = message;
+  statusEl.classList.toggle("is-error", isError === true);
+}
+
+function appendBoardCard(parent, item, kind) {
+  const article = document.createElement("article");
+  article.className = "board-card";
+  if (kind === "notice" && item.pinned) {
+    article.classList.add("is-pinned");
+    const badge = document.createElement("p");
+    badge.className = "board-kicker";
+    badge.textContent = "상단 고정";
+    article.appendChild(badge);
+  }
+  const title = document.createElement("h3");
+  title.className = "board-title";
+  title.textContent = kind === "faq" ? item.question : item.title;
+  const body = document.createElement("p");
+  body.className = "board-body";
+  body.textContent = kind === "faq" ? item.answer : item.body;
+  article.appendChild(title);
+  article.appendChild(body);
+  const meta = boardMetaText(item);
+  if (meta) {
+    const metaEl = document.createElement("p");
+    metaEl.className = "board-meta";
+    metaEl.textContent = meta;
+    article.appendChild(metaEl);
+  }
+  parent.appendChild(article);
+  return article;
+}
+
+function renderFaqBoard() {
+  faqList.textContent = "";
+  faqAdminList.textContent = "";
+  if (faqLoadState === "loading" && faqItems.length === 0) {
+    showBoardMessage(faqStatus, "FAQ를 불러오는 중입니다.", false);
+    faqEmpty.hidden = true;
+    faqAdminEmpty.hidden = true;
+    return;
+  }
+  if (faqLoadState === "error" && faqItems.length === 0) {
+    showBoardMessage(faqStatus, faqLoadError, true);
+    faqEmpty.hidden = true;
+    faqAdminEmpty.hidden = true;
+    return;
+  }
+  if (faqLoadState === "error") {
+    showBoardMessage(faqStatus, faqLoadError, true);
+  } else {
+    showBoardMessage(faqStatus, "", false);
+  }
+  faqEmpty.hidden = faqItems.length !== 0;
+  faqAdminEmpty.hidden = faqItems.length !== 0;
+  faqItems.forEach(function (item) {
+    appendBoardCard(faqList, item, "faq");
+    const article = appendBoardCard(faqAdminList, item, "faq");
+    const order = document.createElement("p");
+    order.className = "board-meta";
+    order.textContent = "정렬 순서 " + String(item.sortOrder);
+    article.insertBefore(order, article.firstChild);
+    const actions = document.createElement("div");
+    actions.className = "board-admin-actions";
+    const editButton = document.createElement("button");
+    editButton.type = "button";
+    editButton.className = "board-edit";
+    editButton.textContent = "수정";
+    editButton.disabled = faqWriteBusy;
+    editButton.addEventListener("click", function () {
+      startFaqEdit(item.id);
+    });
+    const deleteButton = document.createElement("button");
+    deleteButton.type = "button";
+    deleteButton.className = "board-delete";
+    deleteButton.textContent = "삭제";
+    deleteButton.disabled = faqWriteBusy;
+    deleteButton.addEventListener("click", function () {
+      deleteFaq(item.id);
+    });
+    actions.appendChild(editButton);
+    actions.appendChild(deleteButton);
+    article.appendChild(actions);
+  });
+}
+
+function renderNoticeBoard() {
+  noticeList.textContent = "";
+  noticeAdminList.textContent = "";
+  if (noticeLoadState === "loading" && noticeItems.length === 0) {
+    showBoardMessage(noticeStatus, "공지사항을 불러오는 중입니다.", false);
+    noticeEmpty.hidden = true;
+    noticeAdminEmpty.hidden = true;
+    return;
+  }
+  if (noticeLoadState === "error" && noticeItems.length === 0) {
+    showBoardMessage(noticeStatus, noticeLoadError, true);
+    noticeEmpty.hidden = true;
+    noticeAdminEmpty.hidden = true;
+    return;
+  }
+  if (noticeLoadState === "error") {
+    showBoardMessage(noticeStatus, noticeLoadError, true);
+  } else {
+    showBoardMessage(noticeStatus, "", false);
+  }
+  noticeEmpty.hidden = noticeItems.length !== 0;
+  noticeAdminEmpty.hidden = noticeItems.length !== 0;
+  noticeItems.forEach(function (item) {
+    appendBoardCard(noticeList, item, "notice");
+    const article = appendBoardCard(noticeAdminList, item, "notice");
+    const actions = document.createElement("div");
+    actions.className = "board-admin-actions";
+    const editButton = document.createElement("button");
+    editButton.type = "button";
+    editButton.className = "board-edit";
+    editButton.textContent = "수정";
+    editButton.disabled = noticeWriteBusy;
+    editButton.addEventListener("click", function () {
+      startNoticeEdit(item.id);
+    });
+    const deleteButton = document.createElement("button");
+    deleteButton.type = "button";
+    deleteButton.className = "board-delete";
+    deleteButton.textContent = "삭제";
+    deleteButton.disabled = noticeWriteBusy;
+    deleteButton.addEventListener("click", function () {
+      deleteNotice(item.id);
+    });
+    actions.appendChild(editButton);
+    actions.appendChild(deleteButton);
+    article.appendChild(actions);
+  });
+}
+
+function renderBoard(kind) {
+  if (kind === "faq") {
+    renderFaqBoard();
+    return;
+  }
+  renderNoticeBoard();
+}
+
+function ensureBoardLoaded(kind) {
+  const state = kind === "faq" ? faqLoadState : noticeLoadState;
+  if (state === "ready" || state === "loading") {
+    renderBoard(kind);
+    return;
+  }
+  fetchBoard(kind);
+}
+
+function reloadBoard(kind) {
+  if (kind === "faq") {
+    faqLoadState = "";
+  } else {
+    noticeLoadState = "";
+  }
+  fetchBoard(kind);
+}
+
+function fetchBoard(kind) {
+  const db = boardDb();
+  const token = kind === "faq" ? ++faqLoadToken : ++noticeLoadToken;
+  if (kind === "faq") {
+    faqLoadState = "loading";
+    faqLoadError = "";
+  } else {
+    noticeLoadState = "loading";
+    noticeLoadError = "";
+  }
+  renderBoard(kind);
+  if (!db || typeof db.collection !== "function") {
+    finishBoardLoad(kind, token, null, "목록을 불러올 수 없습니다.");
+    return;
+  }
+  db.collection(kind === "faq" ? "faqs" : "notices").get().then(function (snapshot) {
+    const items = [];
+    snapshot.forEach(function (doc) {
+      items.push(kind === "faq" ? readFaqDoc(doc) : readNoticeDoc(doc));
+    });
+    finishBoardLoad(kind, token, kind === "faq" ? sortFaqItems(items) : sortNoticeItems(items), "");
+  }).catch(function (error) {
+    console.error(error);
+    const code = error && error.code ? String(error.code) : "";
+    const label = kind === "faq" ? "FAQ" : "공지사항";
+    finishBoardLoad(
+      kind,
+      token,
+      null,
+      label + "를 불러오지 못했습니다." + (code ? " (" + code + ")" : "")
+    );
+  });
+}
+
+function finishBoardLoad(kind, token, items, errorMessage) {
+  if (kind === "faq" && token !== faqLoadToken) {
+    return;
+  }
+  if (kind === "notice" && token !== noticeLoadToken) {
+    return;
+  }
+  if (items) {
+    if (kind === "faq") {
+      faqItems = items;
+      faqLoadState = "ready";
+      faqLoadError = "";
+    } else {
+      noticeItems = items;
+      noticeLoadState = "ready";
+      noticeLoadError = "";
+    }
+  } else if (kind === "faq") {
+    faqLoadState = "error";
+    faqLoadError = errorMessage;
+  } else {
+    noticeLoadState = "error";
+    noticeLoadError = errorMessage;
+  }
+  renderBoard(kind);
+}
+
+function showFaqFormError(message) {
+  faqFormError.hidden = false;
+  faqFormError.textContent = message;
+}
+
+function clearFaqFormError() {
+  faqFormError.hidden = true;
+  faqFormError.textContent = "";
+}
+
+function showNoticeFormError(message) {
+  noticeFormError.hidden = false;
+  noticeFormError.textContent = message;
+}
+
+function clearNoticeFormError() {
+  noticeFormError.hidden = true;
+  noticeFormError.textContent = "";
+}
+
+function setFaqWriteBusy(busy) {
+  faqWriteBusy = busy;
+  faqSaveButton.disabled = busy;
+  faqCancelButton.disabled = busy;
+  faqQuestionInput.disabled = busy;
+  faqAnswerInput.disabled = busy;
+  faqSortOrderInput.disabled = busy;
+  renderFaqBoard();
+}
+
+function setNoticeWriteBusy(busy) {
+  noticeWriteBusy = busy;
+  noticeSaveButton.disabled = busy;
+  noticeCancelButton.disabled = busy;
+  noticeTitleInput.disabled = busy;
+  noticeBodyInput.disabled = busy;
+  noticePinnedInput.disabled = busy;
+  renderNoticeBoard();
+}
+
+function resetFaqForm() {
+  editingFaqId = "";
+  faqFormTitle.textContent = "FAQ 등록";
+  faqSaveButton.textContent = "등록하기";
+  faqCancelButton.hidden = true;
+  faqQuestionInput.value = "";
+  faqAnswerInput.value = "";
+  faqSortOrderInput.value = "";
+  clearFaqFormError();
+}
+
+function resetNoticeForm() {
+  editingNoticeId = "";
+  noticeFormTitle.textContent = "공지사항 등록";
+  noticeSaveButton.textContent = "등록하기";
+  noticeCancelButton.hidden = true;
+  noticeTitleInput.value = "";
+  noticeBodyInput.value = "";
+  noticePinnedInput.checked = false;
+  clearNoticeFormError();
+}
+
+function startFaqEdit(id) {
+  const item = faqItems.find(function (entry) {
+    return entry.id === id;
+  });
+  if (!item || faqWriteBusy) {
+    return;
+  }
+  editingFaqId = item.id;
+  faqFormTitle.textContent = "FAQ 수정";
+  faqSaveButton.textContent = "수정하기";
+  faqCancelButton.hidden = false;
+  faqQuestionInput.value = item.question;
+  faqAnswerInput.value = item.answer;
+  faqSortOrderInput.value = String(item.sortOrder);
+  clearFaqFormError();
+  faqQuestionInput.focus();
+}
+
+function startNoticeEdit(id) {
+  const item = noticeItems.find(function (entry) {
+    return entry.id === id;
+  });
+  if (!item || noticeWriteBusy) {
+    return;
+  }
+  editingNoticeId = item.id;
+  noticeFormTitle.textContent = "공지사항 수정";
+  noticeSaveButton.textContent = "수정하기";
+  noticeCancelButton.hidden = false;
+  noticeTitleInput.value = item.title;
+  noticeBodyInput.value = item.body;
+  noticePinnedInput.checked = item.pinned === true;
+  clearNoticeFormError();
+  noticeTitleInput.focus();
+}
+
+function faqFormValue() {
+  const questionError = boardTextError(
+    faqQuestionInput.value,
+    500,
+    "질문을 입력하세요.",
+    "질문은 500자 이하로 입력하세요."
+  );
+  if (questionError) {
+    return questionError;
+  }
+  const answerError = boardTextError(
+    faqAnswerInput.value,
+    8000,
+    "답변을 입력하세요.",
+    "답변은 8,000자 이하로 입력하세요."
+  );
+  if (answerError) {
+    return answerError;
+  }
+  const sortOrder = boardSortOrder(faqSortOrderInput.value);
+  if (sortOrder === null) {
+    return "정렬 순서는 0 이상의 정수로 입력하세요.";
+  }
+  return {
+    question: faqQuestionInput.value,
+    answer: faqAnswerInput.value,
+    sortOrder: sortOrder
+  };
+}
+
+function noticeFormValue() {
+  const titleError = boardTextError(
+    noticeTitleInput.value,
+    200,
+    "제목을 입력하세요.",
+    "제목은 200자 이하로 입력하세요."
+  );
+  if (titleError) {
+    return titleError;
+  }
+  const bodyError = boardTextError(
+    noticeBodyInput.value,
+    20000,
+    "내용을 입력하세요.",
+    "내용은 20,000자 이하로 입력하세요."
+  );
+  if (bodyError) {
+    return bodyError;
+  }
+  return {
+    title: noticeTitleInput.value,
+    body: noticeBodyInput.value,
+    pinned: noticePinnedInput.checked === true
+  };
+}
+
+function boardWriteMessage(error, action) {
+  const code = error && error.code ? String(error.code) : "";
+  if (code === "permission-denied") {
+    return "권한이 없습니다.";
+  }
+  return action + "하지 못했습니다." + (code ? " (" + code + ")" : "");
+}
+
+function saveFaq() {
+  if (faqWriteBusy) {
+    return;
+  }
+  const formValue = faqFormValue();
+  if (typeof formValue === "string") {
+    showFaqFormError(formValue);
+    return;
+  }
+  clearFaqFormError();
+  if (!isCurrentAdmin()) {
+    showFaqFormError("관리자만 FAQ를 등록하거나 수정할 수 있습니다.");
+    return;
+  }
+  const db = boardDb();
+  if (!db || typeof firebase === "undefined" || !firebase.firestore) {
+    showFaqFormError("FAQ를 저장할 수 없습니다.");
+    return;
+  }
+  const editingId = editingFaqId;
+  setFaqWriteBusy(true);
+  const timestamp = firebase.firestore.FieldValue.serverTimestamp();
+  const write = editingId
+    ? db.collection("faqs").doc(editingId).update({
+      question: formValue.question,
+      answer: formValue.answer,
+      sortOrder: formValue.sortOrder,
+      updatedAt: timestamp
+    })
+    : db.collection("faqs").add({
+      question: formValue.question,
+      answer: formValue.answer,
+      sortOrder: formValue.sortOrder,
+      createdAt: timestamp,
+      updatedAt: timestamp
+    });
+  write.then(function () {
+    setFaqWriteBusy(false);
+    resetFaqForm();
+    reloadBoard("faq");
+  }).catch(function (error) {
+    setFaqWriteBusy(false);
+    console.error(error);
+    showFaqFormError(boardWriteMessage(error, editingId ? "FAQ를 수정" : "FAQ를 등록"));
+  });
+}
+
+function deleteFaq(id) {
+  if (faqWriteBusy || !id) {
+    return;
+  }
+  if (!isCurrentAdmin()) {
+    showFaqFormError("관리자만 FAQ를 삭제할 수 있습니다.");
+    return;
+  }
+  if (!window.confirm("이 FAQ를 삭제할까요?")) {
+    return;
+  }
+  const db = boardDb();
+  if (!db) {
+    showFaqFormError("FAQ를 삭제할 수 없습니다.");
+    return;
+  }
+  clearFaqFormError();
+  setFaqWriteBusy(true);
+  db.collection("faqs").doc(id).delete().then(function () {
+    setFaqWriteBusy(false);
+    if (editingFaqId === id) {
+      resetFaqForm();
+    }
+    reloadBoard("faq");
+  }).catch(function (error) {
+    setFaqWriteBusy(false);
+    console.error(error);
+    showFaqFormError(boardWriteMessage(error, "FAQ를 삭제"));
+  });
+}
+
+function saveNotice() {
+  if (noticeWriteBusy) {
+    return;
+  }
+  const formValue = noticeFormValue();
+  if (typeof formValue === "string") {
+    showNoticeFormError(formValue);
+    return;
+  }
+  clearNoticeFormError();
+  if (!isCurrentAdmin()) {
+    showNoticeFormError("관리자만 공지사항을 등록하거나 수정할 수 있습니다.");
+    return;
+  }
+  const db = boardDb();
+  if (!db || typeof firebase === "undefined" || !firebase.firestore) {
+    showNoticeFormError("공지사항을 저장할 수 없습니다.");
+    return;
+  }
+  const editingId = editingNoticeId;
+  setNoticeWriteBusy(true);
+  const timestamp = firebase.firestore.FieldValue.serverTimestamp();
+  const write = editingId
+    ? db.collection("notices").doc(editingId).update({
+      title: formValue.title,
+      body: formValue.body,
+      pinned: formValue.pinned,
+      updatedAt: timestamp
+    })
+    : db.collection("notices").add({
+      title: formValue.title,
+      body: formValue.body,
+      pinned: formValue.pinned,
+      createdAt: timestamp,
+      updatedAt: timestamp
+    });
+  write.then(function () {
+    setNoticeWriteBusy(false);
+    resetNoticeForm();
+    reloadBoard("notice");
+  }).catch(function (error) {
+    setNoticeWriteBusy(false);
+    console.error(error);
+    showNoticeFormError(boardWriteMessage(error, editingId ? "공지사항을 수정" : "공지사항을 등록"));
+  });
+}
+
+function deleteNotice(id) {
+  if (noticeWriteBusy || !id) {
+    return;
+  }
+  if (!isCurrentAdmin()) {
+    showNoticeFormError("관리자만 공지사항을 삭제할 수 있습니다.");
+    return;
+  }
+  if (!window.confirm("이 공지사항을 삭제할까요?")) {
+    return;
+  }
+  const db = boardDb();
+  if (!db) {
+    showNoticeFormError("공지사항을 삭제할 수 없습니다.");
+    return;
+  }
+  clearNoticeFormError();
+  setNoticeWriteBusy(true);
+  db.collection("notices").doc(id).delete().then(function () {
+    setNoticeWriteBusy(false);
+    if (editingNoticeId === id) {
+      resetNoticeForm();
+    }
+    reloadBoard("notice");
+  }).catch(function (error) {
+    setNoticeWriteBusy(false);
+    console.error(error);
+    showNoticeFormError(boardWriteMessage(error, "공지사항을 삭제"));
+  });
+}
+
+faqSaveButton.addEventListener("click", saveFaq);
+faqCancelButton.addEventListener("click", resetFaqForm);
+noticeSaveButton.addEventListener("click", saveNotice);
+noticeCancelButton.addEventListener("click", resetNoticeForm);

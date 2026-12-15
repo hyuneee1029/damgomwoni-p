@@ -158,6 +158,207 @@ body {
   font-weight: 600;
 }
 
+.student-menu {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0 0 20px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.student-menu-tab {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.student-menu-tab.is-active {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+
+.student-menu-tab:hover {
+  border-color: var(--accent);
+}
+
+.student-menu-tab.is-active:hover {
+  background: #163e59;
+}
+
+.student-placeholder {
+  margin: 0;
+  padding: 32px 24px;
+  text-align: center;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--muted);
+}
+
+.board-status {
+  margin: 0 0 12px;
+}
+
+.board-status.is-error {
+  color: #9b1c1c;
+  font-weight: 600;
+}
+
+.board-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.board-card {
+  padding: 16px 18px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.board-card.is-pinned {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.board-kicker {
+  display: inline-block;
+  margin: 0 0 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.board-title {
+  margin: 0 0 8px;
+  font-size: 1.05rem;
+  overflow-wrap: anywhere;
+}
+
+.board-body {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.board-meta {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.admin-board {
+  margin-top: 36px;
+}
+
+.board-textarea,
+.board-input {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+}
+
+.board-textarea {
+  min-height: 72px;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.board-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.board-primary,
+.board-secondary,
+.board-edit,
+.board-delete {
+  padding: 8px 16px;
+  border-radius: 6px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.board-primary {
+  border: 0;
+  background: var(--accent);
+  color: #fff;
+}
+
+.board-primary:hover {
+  background: #163e59;
+}
+
+.board-primary:disabled,
+.board-secondary:disabled,
+.board-edit:disabled,
+.board-delete:disabled {
+  background: #9aa5b1;
+  color: #fff;
+  cursor: not-allowed;
+}
+
+.board-secondary,
+.board-edit,
+.board-delete {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.board-secondary {
+  margin-right: 8px;
+}
+
+.board-edit,
+.board-delete {
+  padding: 4px 10px;
+}
+
+.board-edit {
+  color: var(--accent);
+}
+
+.board-edit:hover,
+.board-secondary:hover,
+.board-delete:hover {
+  background: var(--accent-soft);
+}
+
+.board-admin-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+#student-panel-result .graduation-panel {
+  margin-top: 0;
+}
+
 .area-tabs {
   display: flex;
   flex-wrap: wrap;
@@ -275,6 +476,28 @@ select:disabled,
 .form-title {
   margin: 0 0 20px;
   font-size: 1.1rem;
+}
+
+.course-form-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-bottom: 20px;
+}
+
+.course-form-head .form-title {
+  margin: 0;
+}
+
+.course-form-actions {
+  margin: 0 0 0 auto;
+  gap: 8px;
+}
+
+.course-form-actions #save-record {
+  margin-right: 0;
 }
 
 .login-view {
@@ -480,6 +703,8 @@ select:disabled,
 }
 
 #add-course,
+#add-service,
+#add-language,
 #admin-save {
   padding: 8px 16px;
   border: 0;
@@ -492,6 +717,8 @@ select:disabled,
 }
 
 #add-course:hover,
+#add-service:hover,
+#add-language:hover,
 #admin-save:hover {
   background: #163e59;
 }
@@ -657,8 +884,50 @@ select:disabled,
   background: #fde8e8;
 }
 
+.service-section,
+.language-section {
+  margin-top: 20px;
+}
+
+.language-check {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.language-check input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  min-width: 16px;
+  margin: 0;
+}
+
+.language-standard {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.language-met-cell {
+  text-align: center;
+}
+
+.language-met-cell input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+
+.service-total {
+  margin: 0 0 0 auto;
+  font-size: 1.05rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 .graduation-panel {
-  margin-top: 28px;
+  margin-top: 0;
 }
 
 .grad-card,
@@ -906,8 +1175,26 @@ select:disabled,
     padding: 6px 10px;
   }
 
+  .student-menu-tab {
+    flex: 1 1 calc(50% - 4px);
+    padding: 10px 8px;
+  }
+
   #logout-button {
     padding: 7px 12px;
+  }
+
+  .course-form {
+    padding: 16px;
+  }
+
+  .course-form-actions {
+    width: 100%;
+  }
+
+  .service-total {
+    width: 100%;
+    text-align: right;
   }
 
   .field-row,
@@ -918,7 +1205,9 @@ select:disabled,
   }
 
   select,
-  .field-row input {
+  .field-row input,
+  .board-textarea,
+  .board-input {
     width: 100%;
     min-width: 0;
   }
