@@ -2108,6 +2108,32 @@ function clearVisibleStudentRecord() {
   renderRegisteredCourses();
 }
 
+function resetGraduationDisplay() {
+  gradEarned.textContent = "0";
+  gradRequired.textContent = "120";
+  gradRate.textContent = "0";
+  gradRemainingValue.textContent = "0";
+  gradBadge.textContent = "졸업요건 미충족";
+  setStatus(gradBadge, false);
+  gradTotalCondition.textContent = "전체 취득학점 120학점 이상: 미충족";
+  setStatus(gradTotalCondition, false);
+  gradAreaCondition.textContent = "졸업요건 지정 영역 기준학점: 미충족";
+  setStatus(gradAreaCondition, false);
+  gradCourseCondition.textContent = "필수과목 6개 이수 (0/6): 미충족";
+  setStatus(gradCourseCondition, false);
+  requiredCourseList.innerHTML = "";
+  areaCards.innerHTML = "";
+  gradAreaBody.innerHTML = "";
+  setGauge(
+    gradTotalGauge,
+    gradTotalFill,
+    0,
+    120,
+    "전체 졸업학점 0학점 / 120학점",
+    false
+  );
+}
+
 function applyPendingStudentRecord() {
   if (!pendingRecord || String(pendingRecord.admissionYear) !== loadedYear) {
     return;
@@ -2354,7 +2380,15 @@ function loginAsAdmin(event) {
 function logout() {
   const auth = window.DAMGOM_AUTH;
   if (sessionMode === "guest") {
-    parkGuestDraft();
+    guestDraft = null;
+    activeRecordLoad += 1;
+    studentRecordUid = "";
+    clearSaveStatus();
+    clearError();
+    selectedListArea = "전체";
+    clearVisibleStudentRecord();
+    syncAreaTabs(selectedListArea);
+    resetGraduationDisplay();
   } else {
     activeRecordLoad += 1;
     studentRecordUid = "";
