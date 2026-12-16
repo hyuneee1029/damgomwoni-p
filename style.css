@@ -215,6 +215,75 @@ body {
   font-weight: 600;
 }
 
+.faq-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+
+.faq-filter {
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.faq-filter.is-active {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+
+.faq-question {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.faq-question-text {
+  overflow-wrap: anywhere;
+}
+
+.faq-chevron {
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.faq-item.is-open .faq-chevron {
+  transform: rotate(180deg);
+}
+
+.faq-category {
+  margin: 0 0 8px;
+  color: var(--accent);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.faq-answer {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
 .board-list {
   display: flex;
   flex-direction: column;
@@ -496,8 +565,27 @@ select:disabled,
   gap: 8px;
 }
 
-.course-form-actions #save-record {
+.record-save-bar {
+  margin-top: 20px;
+  padding: 16px 24px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.record-save-bar .actions {
+  margin-top: 0;
+}
+
+.record-save-bar #save-record {
   margin-right: 0;
+}
+
+.record-save-note {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+  text-align: right;
 }
 
 .login-view {
@@ -821,6 +909,12 @@ select:disabled,
   margin: 0;
 }
 
+.board-count {
+  margin-left: 6px;
+  color: var(--muted);
+  font-weight: 700;
+}
+
 .toggle-registered {
   padding: 6px 12px;
   border: 1px solid var(--line);
@@ -867,6 +961,12 @@ select:disabled,
 .registered-table td:last-child {
   width: 72px;
   text-align: center;
+}
+
+.result-table th:last-child,
+.result-table td:last-child {
+  width: auto;
+  text-align: left;
 }
 
 .delete-course {
@@ -938,10 +1038,29 @@ select:disabled,
   padding: 20px;
 }
 
+.graduation-panel > .grad-card + .grad-card,
 .grad-card + .list-title,
 .area-cards + .table-scroll,
 .table-scroll + .grad-card {
   margin-top: 22px;
+}
+
+.grad-card .list-title.grad-subsection {
+  margin: 22px 0 12px;
+}
+
+.grad-result-summary {
+  margin: 14px 0 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.grad-result-line {
+  margin: 8px 0 0;
+}
+
+.grad-card .registered-empty {
+  margin-top: 12px;
 }
 
 .grad-summary-head {
@@ -1190,6 +1309,22 @@ select:disabled,
 
   .course-form-actions {
     width: 100%;
+  }
+
+  .record-save-bar {
+    padding: 16px;
+  }
+
+  .record-save-bar .actions {
+    justify-content: stretch;
+  }
+
+  .record-save-bar #save-record {
+    width: 100%;
+  }
+
+  .record-save-note {
+    text-align: left;
   }
 
   .service-total {

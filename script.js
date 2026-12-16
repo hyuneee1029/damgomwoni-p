@@ -100,7 +100,6 @@ const graduationPanel = document.getElementById("graduation-panel");
 const gradEarned = document.getElementById("grad-earned");
 const gradRequired = document.getElementById("grad-required");
 const gradRate = document.getElementById("grad-rate");
-const gradRemainingValue = document.getElementById("grad-remaining-value");
 const gradTotalGauge = document.getElementById("grad-total-gauge");
 const gradTotalFill = document.getElementById("grad-total-fill");
 const gradBadge = document.getElementById("grad-badge");
@@ -162,6 +161,7 @@ const LANGUAGE_STANDARD_PROMPT = "입학연도를 선택하면 기준이 표시�
 let serviceSeq = 1;
 let languageSeq = 1;
 let doubleMajorSelected = false;
+let recordSaveUiReady = false;
 let registeredListExpanded = true;
 let selectedCourseIds = [];
 let catalogForArea = [];
@@ -695,6 +695,11 @@ const serviceEmpty = document.getElementById("service-empty");
 const serviceTable = document.getElementById("service-table");
 const serviceBody = document.getElementById("service-body");
 const gradVolunteerCondition = document.getElementById("grad-volunteer-condition");
+const gradVolunteerBadge = document.getElementById("grad-volunteer-badge");
+const gradVolunteerSummary = document.getElementById("grad-volunteer-summary");
+const gradVolunteerEmpty = document.getElementById("grad-volunteer-empty");
+const gradVolunteerTable = document.getElementById("grad-volunteer-table");
+const gradVolunteerBody = document.getElementById("grad-volunteer-body");
 
 function createServiceId() {
   const id = "service-" + serviceSeq;
@@ -741,6 +746,27 @@ function renderVolunteer() {
   gradVolunteerCondition.textContent =
     "누적 봉사시간 " + SERVICE_HOURS_REQUIRED + "시간 이상: " + (met ? "충족" : "미충족");
   setStatus(gradVolunteerCondition, met);
+  gradVolunteerBadge.textContent = met ? "충족" : "미충족";
+  setStatus(gradVolunteerBadge, met);
+  gradVolunteerSummary.textContent =
+    "누적 " + formatCredits(total) + "시간 / " + SERVICE_HOURS_REQUIRED + "시간";
+  gradVolunteerBody.innerHTML = "";
+  if (serviceActivities.length === 0) {
+    gradVolunteerEmpty.hidden = false;
+    gradVolunteerTable.hidden = true;
+  } else {
+    gradVolunteerEmpty.hidden = true;
+    gradVolunteerTable.hidden = false;
+    serviceActivities.forEach(function (item) {
+      const row = document.createElement("tr");
+      [item.name, item.date, formatCredits(item.hours)].forEach(function (value) {
+        const cell = document.createElement("td");
+        cell.textContent = value;
+        row.appendChild(cell);
+      });
+      gradVolunteerBody.appendChild(row);
+    });
+  }
 
   serviceBody.innerHTML = "";
   if (serviceActivities.length === 0) {
@@ -870,6 +896,10 @@ const languageEmpty = document.getElementById("language-empty");
 const languageTable = document.getElementById("language-table");
 const languageBody = document.getElementById("language-body");
 const gradLanguageCondition = document.getElementById("grad-language-condition");
+const gradLanguageBadge = document.getElementById("grad-language-badge");
+const gradLanguageEmpty = document.getElementById("grad-language-empty");
+const gradLanguageTable = document.getElementById("grad-language-table");
+const gradLanguageBody = document.getElementById("grad-language-body");
 
 function createLanguageId() {
   const id = "language-" + languageSeq;
@@ -923,6 +953,34 @@ function renderLanguage() {
   });
   gradLanguageCondition.textContent = "어학요건: " + (met ? "충족" : "미충족");
   setStatus(gradLanguageCondition, met);
+  gradLanguageBadge.textContent = met ? "충족" : "미충족";
+  setStatus(gradLanguageBadge, met);
+  gradLanguageBody.innerHTML = "";
+  if (languageScores.length === 0) {
+    gradLanguageEmpty.hidden = false;
+    gradLanguageTable.hidden = true;
+  } else {
+    gradLanguageEmpty.hidden = true;
+    gradLanguageTable.hidden = false;
+    languageScores.forEach(function (item) {
+      const row = document.createElement("tr");
+      const values = [
+        languageTestLabel(item.type),
+        item.date,
+        languageStandardText(item.type),
+        item.met === true ? "충족" : "미충족"
+      ];
+      values.forEach(function (value, index) {
+        const cell = document.createElement("td");
+        cell.textContent = value;
+        if (index === values.length - 1) {
+          cell.className = item.met === true ? "status-met" : "status-unmet";
+        }
+        row.appendChild(cell);
+      });
+      gradLanguageBody.appendChild(row);
+    });
+  }
 
   languageBody.innerHTML = "";
   if (languageScores.length === 0) {
@@ -1247,6 +1305,16 @@ function hideStatus() {
   statusMessage.classList.remove("is-loading", "is-empty", "is-error");
 }
 
+function syncRecordSaveBar(visible) {
+  const bar = document.getElementById("record-save-bar");
+  if (bar) {
+    bar.hidden = !visible;
+  }
+  if (recordSaveUiReady) {
+    refreshSaveRecordButton();
+  }
+}
+
 function showPrompt() {
   courseForm.hidden = true;
   serviceSection.hidden = true;
@@ -1256,6 +1324,7 @@ function showPrompt() {
   yearScreen.hidden = false;
   hideStatus();
   disableCourseEntry();
+  syncRecordSaveBar(false);
 }
 
 function showLoading() {
@@ -1267,6 +1336,7 @@ function showLoading() {
   yearScreen.hidden = false;
   setStatusState("is-loading", "조회 중");
   disableCourseEntry();
+  syncRecordSaveBar(false);
 }
 
 function showNoData() {
@@ -1278,6 +1348,7 @@ function showNoData() {
   yearScreen.hidden = false;
   setStatusState("is-empty", "데이터가 없습니다.");
   disableCourseEntry();
+  syncRecordSaveBar(true);
 }
 
 function showConnectionFailure() {
@@ -1289,6 +1360,7 @@ function showConnectionFailure() {
   yearScreen.hidden = false;
   setStatusState("is-error", "연결에 실패했습니다.");
   disableCourseEntry();
+  syncRecordSaveBar(true);
 }
 
 function showCourseForm() {
@@ -1301,6 +1373,7 @@ function showCourseForm() {
   graduationPanel.hidden = false;
   enableCourseEntry();
   renderRegisteredCourses();
+  syncRecordSaveBar(true);
 }
 
 function gaugePercent(earned, required) {
@@ -1372,10 +1445,6 @@ function renderGraduation() {
 
   gradEarned.textContent = formatCredits(result.totalEarned);
   gradRequired.textContent = String(result.totalRequired);
-  const remainingCredits = Number(yearRequirements.remainingCredits);
-  gradRemainingValue.textContent = Number.isFinite(remainingCredits)
-    ? formatCredits(remainingCredits)
-    : "0";
   gradRate.textContent = formatRate(result.totalEarned, result.totalRequired);
   setGauge(gradTotalGauge, gradTotalFill, result.totalEarned, result.totalRequired, totalLabel, result.totalMet);
 
@@ -2398,6 +2467,7 @@ let studentRecordUid = "";
 let activeRecordLoad = 0;
 let studentRecordLoading = false;
 let studentSaveBusy = false;
+let savedStudentSignature = "";
 
 function showSaveStatus(message, ok) {
   saveStatus.hidden = false;
@@ -2495,7 +2565,6 @@ function resetGraduationDisplay() {
   gradEarned.textContent = "0";
   gradRequired.textContent = "120";
   gradRate.textContent = "0";
-  gradRemainingValue.textContent = "0";
   gradBadge.textContent = "졸업요건 미충족";
   setStatus(gradBadge, false);
   gradTotalCondition.textContent = "전체 취득학점 120학점 이상: 미충족";
@@ -2530,6 +2599,8 @@ function applyPendingStudentRecord() {
   doubleMajorSelected = record.doubleMajorSelected === true;
   doubleMajorInput.checked = doubleMajorSelected;
   renderRegisteredCourses();
+  rememberStudentRecord();
+  refreshSaveRecordButton();
   if (sessionMode === "google") {
     showSaveStatus("저장한 이수내역을 불러왔습니다.", true);
   }
@@ -2544,6 +2615,7 @@ function failPendingStudentRecord() {
     studentRecordUid = "";
     showSaveStatus("입학연도 교육과정을 불러오지 못해 이수내역을 표시하지 못했습니다.", false);
   }
+  refreshSaveRecordButton();
 }
 
 function restoreRecord(record) {
@@ -2596,6 +2668,7 @@ function loadStudentRecord(uid) {
   const loadId = ++activeRecordLoad;
   studentRecordUid = "";
   studentRecordLoading = true;
+  savedStudentSignature = "";
   clearVisibleStudentRecord();
   clearSaveStatus();
   if (!db || !uid) {
@@ -2617,6 +2690,8 @@ function loadStudentRecord(uid) {
     const courses = data ? sanitizeStoredCourses(data.registeredCourses) : [];
     if (!data) {
       studentRecordUid = uid;
+      rememberStudentRecord();
+      refreshSaveRecordButton();
       showSaveStatus("저장된 이수내역이 없습니다.", true);
       return;
     }
@@ -2630,6 +2705,8 @@ function loadStudentRecord(uid) {
       doubleMajorInput.checked = doubleMajorSelected;
       restoreServiceActivities(data.serviceActivities);
       restoreLanguageScores(data.languageScores);
+      rememberStudentRecord();
+      refreshSaveRecordButton();
       showSaveStatus("저장된 이수내역이 없습니다.", true);
       return;
     }
@@ -2653,6 +2730,42 @@ function loadStudentRecord(uid) {
       false
     );
   });
+}
+
+function studentRecordSignature() {
+  return JSON.stringify({
+    admissionYear: yearSelect.value,
+    registeredCourses: cloneCourses(registeredCourses),
+    doubleMajorSelected: doubleMajorSelected === true,
+    serviceActivities: cloneServiceActivities(serviceActivities),
+    languageScores: cloneLanguageScores(languageScores)
+  });
+}
+
+function rememberStudentRecord() {
+  savedStudentSignature = sessionMode === "google" ? studentRecordSignature() : "";
+}
+
+function hasUnsavedStudentChanges() {
+  if (sessionMode !== "google" || !studentRecordUid || studentRecordLoading || pendingRecord) {
+    return false;
+  }
+  return studentRecordSignature() !== savedStudentSignature;
+}
+
+function refreshSaveRecordButton() {
+  if (!saveRecordButton) {
+    return;
+  }
+  const curriculumReady = Boolean(yearRequirements) &&
+    loadedYear !== "" &&
+    loadedYear === yearSelect.value;
+  let studentReady = !studentRecordLoading && !pendingRecord;
+  if (sessionMode === "google") {
+    const user = currentGoogleStudent();
+    studentReady = studentReady && Boolean(user) && studentRecordUid === user.uid;
+  }
+  saveRecordButton.disabled = studentSaveBusy || !curriculumReady || !studentReady;
 }
 
 function saveStudentRecord() {
@@ -2694,14 +2807,15 @@ function saveStudentRecord() {
     updatedAt: firebase.firestore.FieldValue.serverTimestamp()
   };
   studentSaveBusy = true;
-  saveRecordButton.disabled = true;
+  refreshSaveRecordButton();
   db.collection("students").doc(user.uid).set(record).then(function () {
     studentSaveBusy = false;
-    saveRecordButton.disabled = false;
+    rememberStudentRecord();
+    refreshSaveRecordButton();
     showSaveStatus("이수내역을 저장했습니다.", true);
   }).catch(function (error) {
     studentSaveBusy = false;
-    saveRecordButton.disabled = false;
+    refreshSaveRecordButton();
     console.error(error);
     const code = error && error.code ? String(error.code) : "";
     showSaveStatus(
@@ -2868,8 +2982,20 @@ showAdminLoginButton.addEventListener("click", function () {
   }
 });
 adminLoginForm.addEventListener("submit", loginAsAdmin);
-logoutButton.addEventListener("click", logout);
+logoutButton.addEventListener("click", function () {
+  if (hasUnsavedStudentChanges()) {
+    const leave = window.confirm(
+      "저장하지 않은 입력 내용이 사라질 수 있습니다. 로그아웃하시겠습니까?"
+    );
+    if (!leave) {
+      return;
+    }
+  }
+  logout();
+});
 saveRecordButton.addEventListener("click", saveStudentRecord);
+recordSaveUiReady = true;
+refreshSaveRecordButton();
 
 const studentMenuTabs = document.querySelectorAll("#student-menu [data-student-panel]");
 const studentPanels = {
@@ -2915,9 +3041,19 @@ if (window.DAMGOM_AUTH) {
   showLoginError("로그인 기능을 사용할 수 없습니다.");
 }
 
+const FAQ_CATEGORIES = ["졸업학점 및 필수 교과목", "사회봉사", "어학성적", "기타"];
+const FAQ_CATEGORY_FALLBACK = "기타";
 const faqStatus = document.getElementById("faq-status");
 const faqEmpty = document.getElementById("faq-empty");
 const faqList = document.getElementById("faq-list");
+const faqFilters = document.getElementById("faq-filters");
+const faqCategorySelect = document.getElementById("faq-category");
+const toggleFaqAdminButton = document.getElementById("toggle-faq-admin");
+const faqAdminPanel = document.getElementById("faq-admin-panel");
+const faqAdminCount = document.getElementById("faq-admin-count");
+const toggleNoticeAdminButton = document.getElementById("toggle-notice-admin");
+const noticeAdminPanel = document.getElementById("notice-admin-panel");
+const noticeAdminCount = document.getElementById("notice-admin-count");
 const noticeStatus = document.getElementById("notice-status");
 const noticeEmpty = document.getElementById("notice-empty");
 const noticeList = document.getElementById("notice-list");
@@ -2941,6 +3077,9 @@ const noticeAdminEmpty = document.getElementById("notice-admin-empty");
 const noticeAdminList = document.getElementById("notice-admin-list");
 
 let faqItems = [];
+let faqCategoryFilter = "전체";
+let faqAdminListExpanded = false;
+let noticeAdminListExpanded = false;
 let noticeItems = [];
 let faqLoadState = "";
 let noticeLoadState = "";
@@ -3067,12 +3206,17 @@ function sortNoticeItems(items) {
   });
 }
 
+function faqCategoryOf(value) {
+  return FAQ_CATEGORIES.indexOf(value) === -1 ? FAQ_CATEGORY_FALLBACK : value;
+}
+
 function readFaqDoc(doc) {
   const data = doc.data() || {};
   return {
     id: doc.id,
     question: typeof data.question === "string" ? data.question : "",
     answer: typeof data.answer === "string" ? data.answer : "",
+    category: typeof data.category === "string" ? data.category : "",
     sortOrder: typeof data.sortOrder === "number" && Number.isFinite(data.sortOrder) ? data.sortOrder : 0,
     createdAt: data.createdAt || null,
     updatedAt: data.updatedAt || null
@@ -3126,9 +3270,93 @@ function appendBoardCard(parent, item, kind) {
   return article;
 }
 
+function appendFaqAccordion(parent, item, index) {
+  const article = document.createElement("article");
+  article.className = "board-card faq-item";
+  const category = document.createElement("p");
+  category.className = "faq-category";
+  category.textContent = faqCategoryOf(item.category);
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "faq-question";
+  button.setAttribute("aria-expanded", "false");
+  const answerId = "faq-answer-" + String(index);
+  button.setAttribute("aria-controls", answerId);
+  const question = document.createElement("span");
+  question.className = "faq-question-text";
+  question.textContent = item.question;
+  const chevron = document.createElement("span");
+  chevron.className = "faq-chevron";
+  chevron.setAttribute("aria-hidden", "true");
+  chevron.textContent = "▾";
+  button.appendChild(question);
+  button.appendChild(chevron);
+  const answer = document.createElement("div");
+  answer.id = answerId;
+  answer.className = "faq-answer";
+  answer.hidden = true;
+  const body = document.createElement("p");
+  body.className = "board-body";
+  body.textContent = item.answer;
+  answer.appendChild(body);
+  button.addEventListener("click", function () {
+    const open = answer.hidden;
+    answer.hidden = !open;
+    button.setAttribute("aria-expanded", open ? "true" : "false");
+    article.classList.toggle("is-open", open);
+  });
+  article.appendChild(category);
+  article.appendChild(button);
+  article.appendChild(answer);
+  const meta = boardMetaText(item);
+  if (meta) {
+    const metaEl = document.createElement("p");
+    metaEl.className = "board-meta";
+    metaEl.textContent = meta;
+    article.appendChild(metaEl);
+  }
+  parent.appendChild(article);
+}
+
+function visibleFaqItems() {
+  if (faqCategoryFilter === "전체") {
+    return faqItems;
+  }
+  return faqItems.filter(function (item) {
+    return faqCategoryOf(item.category) === faqCategoryFilter;
+  });
+}
+
+function syncFaqFilters() {
+  Array.prototype.forEach.call(faqFilters.querySelectorAll(".faq-filter"), function (button) {
+    const selected = button.getAttribute("data-faq-category") === faqCategoryFilter;
+    button.classList.toggle("is-active", selected);
+    button.setAttribute("aria-pressed", selected ? "true" : "false");
+  });
+}
+
+function syncAdminListToggle(expanded, panel, button) {
+  panel.hidden = !expanded;
+  button.textContent = expanded ? "숨기기" : "펼치기";
+  button.setAttribute("aria-expanded", String(expanded));
+}
+
+function boardCountText(count) {
+  return String(count) + "건";
+}
+
+function syncFaqAdminList() {
+  syncAdminListToggle(faqAdminListExpanded, faqAdminPanel, toggleFaqAdminButton);
+}
+
+function syncNoticeAdminList() {
+  syncAdminListToggle(noticeAdminListExpanded, noticeAdminPanel, toggleNoticeAdminButton);
+}
+
 function renderFaqBoard() {
   faqList.textContent = "";
   faqAdminList.textContent = "";
+  faqAdminCount.textContent = boardCountText(faqItems.length);
   if (faqLoadState === "loading" && faqItems.length === 0) {
     showBoardMessage(faqStatus, "FAQ를 불러오는 중입니다.", false);
     faqEmpty.hidden = true;
@@ -3146,14 +3374,26 @@ function renderFaqBoard() {
   } else {
     showBoardMessage(faqStatus, "", false);
   }
-  faqEmpty.hidden = faqItems.length !== 0;
+  const visibleFaqs = visibleFaqItems();
+  if (faqItems.length === 0) {
+    faqEmpty.textContent = "등록된 FAQ가 없습니다.";
+    faqEmpty.hidden = false;
+  } else if (visibleFaqs.length === 0) {
+    faqEmpty.textContent = "이 영역의 FAQ가 없습니다.";
+    faqEmpty.hidden = false;
+  } else {
+    faqEmpty.hidden = true;
+  }
   faqAdminEmpty.hidden = faqItems.length !== 0;
+  visibleFaqs.forEach(function (item, index) {
+    appendFaqAccordion(faqList, item, index);
+  });
   faqItems.forEach(function (item) {
-    appendBoardCard(faqList, item, "faq");
     const article = appendBoardCard(faqAdminList, item, "faq");
     const order = document.createElement("p");
     order.className = "board-meta";
-    order.textContent = "정렬 순서 " + String(item.sortOrder);
+    order.textContent =
+      "정렬 순서 " + String(item.sortOrder) + " · 영역 " + faqCategoryOf(item.category);
     article.insertBefore(order, article.firstChild);
     const actions = document.createElement("div");
     actions.className = "board-admin-actions";
@@ -3182,6 +3422,7 @@ function renderFaqBoard() {
 function renderNoticeBoard() {
   noticeList.textContent = "";
   noticeAdminList.textContent = "";
+  noticeAdminCount.textContent = boardCountText(noticeItems.length);
   if (noticeLoadState === "loading" && noticeItems.length === 0) {
     showBoardMessage(noticeStatus, "공지사항을 불러오는 중입니다.", false);
     noticeEmpty.hidden = true;
@@ -3341,6 +3582,7 @@ function setFaqWriteBusy(busy) {
   faqCancelButton.disabled = busy;
   faqQuestionInput.disabled = busy;
   faqAnswerInput.disabled = busy;
+  faqCategorySelect.disabled = busy;
   faqSortOrderInput.disabled = busy;
   renderFaqBoard();
 }
@@ -3362,6 +3604,7 @@ function resetFaqForm() {
   faqCancelButton.hidden = true;
   faqQuestionInput.value = "";
   faqAnswerInput.value = "";
+  faqCategorySelect.value = "";
   faqSortOrderInput.value = "";
   clearFaqFormError();
 }
@@ -3390,6 +3633,7 @@ function startFaqEdit(id) {
   faqCancelButton.hidden = false;
   faqQuestionInput.value = item.question;
   faqAnswerInput.value = item.answer;
+  faqCategorySelect.value = faqCategoryOf(item.category);
   faqSortOrderInput.value = String(item.sortOrder);
   clearFaqFormError();
   faqQuestionInput.focus();
@@ -3432,6 +3676,9 @@ function faqFormValue() {
   if (answerError) {
     return answerError;
   }
+  if (FAQ_CATEGORIES.indexOf(faqCategorySelect.value) === -1) {
+    return "영역을 선택하세요.";
+  }
   const sortOrder = boardSortOrder(faqSortOrderInput.value);
   if (sortOrder === null) {
     return "정렬 순서는 0 이상의 정수로 입력하세요.";
@@ -3439,6 +3686,7 @@ function faqFormValue() {
   return {
     question: faqQuestionInput.value,
     answer: faqAnswerInput.value,
+    category: faqCategorySelect.value,
     sortOrder: sortOrder
   };
 }
@@ -3503,12 +3751,14 @@ function saveFaq() {
     ? db.collection("faqs").doc(editingId).update({
       question: formValue.question,
       answer: formValue.answer,
+      category: formValue.category,
       sortOrder: formValue.sortOrder,
       updatedAt: timestamp
     })
     : db.collection("faqs").add({
       question: formValue.question,
       answer: formValue.answer,
+      category: formValue.category,
       sortOrder: formValue.sortOrder,
       createdAt: timestamp,
       updatedAt: timestamp
@@ -3633,6 +3883,29 @@ function deleteNotice(id) {
   });
 }
 
+faqFilters.addEventListener("click", function (event) {
+  const button = event.target.closest(".faq-filter");
+  if (!button || !faqFilters.contains(button)) {
+    return;
+  }
+  const category = button.getAttribute("data-faq-category");
+  if (!category || category === faqCategoryFilter) {
+    return;
+  }
+  faqCategoryFilter = category;
+  syncFaqFilters();
+  renderFaqBoard();
+});
+toggleFaqAdminButton.addEventListener("click", function () {
+  faqAdminListExpanded = !faqAdminListExpanded;
+  syncFaqAdminList();
+});
+toggleNoticeAdminButton.addEventListener("click", function () {
+  noticeAdminListExpanded = !noticeAdminListExpanded;
+  syncNoticeAdminList();
+});
+syncFaqAdminList();
+syncNoticeAdminList();
 faqSaveButton.addEventListener("click", saveFaq);
 faqCancelButton.addEventListener("click", resetFaqForm);
 noticeSaveButton.addEventListener("click", saveNotice);

@@ -116,7 +116,6 @@
           <div class="course-form-head">
             <h2 class="form-title">이수 과목 입력</h2>
             <div class="actions course-form-actions">
-              <button type="button" id="save-record">이수내역 저장</button>
               <button type="button" id="add-course">+ 과목 추가</button>
             </div>
           </div>
@@ -169,7 +168,6 @@
               placeholder="학점을 입력하세요"
             />
           </div>
-          <p id="save-status" class="save-status" role="status" hidden></p>
           <p id="form-error" class="form-error" role="alert" hidden></p>
         </fieldset>
 
@@ -294,15 +292,23 @@
           </table>
         </section>
       </section>
+
+      <div id="record-save-bar" class="record-save-bar" hidden>
+        <div class="actions">
+          <button type="button" id="save-record" disabled>이수내역 저장</button>
+        </div>
+        <p id="save-status" class="save-status" role="status" hidden></p>
+        <p class="record-save-note">저장 전에 새로고침하거나 브라우저를 닫으면 입력한 내용이 사라질 수 있습니다.</p>
+      </div>
         </div>
 
         <div id="student-panel-result" class="student-panel" role="tabpanel" aria-labelledby="student-tab-result" hidden>
       <section id="graduation-panel" class="graduation-panel" hidden aria-live="polite">
         <h2 class="form-title">졸업요건</h2>
 
-        <article class="grad-card">
+        <article class="grad-card" aria-labelledby="grad-credit-title">
           <div class="grad-summary-head">
-            <h3 class="list-title">전체 졸업학점</h3>
+            <h3 id="grad-credit-title" class="list-title">졸업학점 및 필수 교과목</h3>
             <p id="grad-badge" class="grad-badge status-unmet">졸업요건 미충족</p>
           </div>
           <p class="grad-figures">
@@ -310,7 +316,6 @@
             <strong id="grad-required">120</strong>학점 /
             달성률 <strong id="grad-rate">0</strong>%
           </p>
-          <p class="grad-figures">나머지 <strong id="grad-remaining-value">0</strong>학점</p>
           <div
             id="grad-total-gauge"
             class="gauge"
@@ -326,40 +331,89 @@
             <li id="grad-total-condition" class="status-unmet">전체 취득학점 120학점 이상: 미충족</li>
             <li id="grad-area-condition" class="status-unmet">졸업요건 지정 영역 기준학점: 미충족</li>
             <li id="grad-course-condition" class="status-unmet">필수과목 6개 이수 (0/6): 미충족</li>
-            <li id="grad-volunteer-condition" class="status-unmet">누적 봉사시간 30시간 이상: 미충족</li>
-            <li id="grad-language-condition" class="status-unmet">어학요건: 미충족</li>
           </ul>
           <ul id="required-course-list" class="required-course-list"></ul>
+
+          <label class="double-major-toggle" for="double-major">
+            <input type="checkbox" id="double-major" />
+            복수전공 선택
+          </label>
+          <p class="remain-note">
+            복수전공을 선택하면 복수전공 30학점 기준이 적용됩니다. 선택하지 않으면 복수전공 학점은 판정하지 않고 전체 취득학점에만 합산됩니다. 일반교양과 그 밖의 미지정 학점도 전체 120학점에만 합산됩니다.
+          </p>
+
+          <h3 class="list-title grad-subsection">영역별 이수학점</h3>
+          <div id="area-cards" class="area-cards"></div>
+          <div class="table-scroll">
+            <table class="grad-table">
+              <thead>
+                <tr>
+                  <th scope="col">영역</th>
+                  <th scope="col">기준</th>
+                  <th scope="col">취득</th>
+                  <th scope="col">부족학점</th>
+                  <th scope="col">충족 여부</th>
+                </tr>
+              </thead>
+              <tbody id="grad-area-body"></tbody>
+            </table>
+          </div>
         </article>
 
-        <label class="double-major-toggle" for="double-major">
-          <input type="checkbox" id="double-major" />
-          복수전공 선택
-        </label>
-        <p class="remain-note">
-          복수전공을 선택하면 복수전공 30학점 기준이 적용됩니다. 선택하지 않으면 복수전공 학점은 판정하지 않고 전체 취득학점에만 합산됩니다. 일반교양과 그 밖의 미지정 학점도 전체 120학점에만 합산됩니다.
-        </p>
+        <article class="grad-card" aria-labelledby="grad-volunteer-title">
+          <div class="grad-summary-head">
+            <h3 id="grad-volunteer-title" class="list-title">사회봉사</h3>
+            <p id="grad-volunteer-badge" class="grad-badge status-unmet">미충족</p>
+          </div>
+          <p id="grad-volunteer-summary" class="grad-result-summary">누적 0시간 / 30시간</p>
+          <p id="grad-volunteer-condition" class="grad-result-line status-unmet">누적 봉사시간 30시간 이상: 미충족</p>
+          <p id="grad-volunteer-empty" class="registered-empty">등록된 봉사활동이 없습니다.</p>
+          <div class="table-scroll">
+            <table id="grad-volunteer-table" class="registered-table result-table" hidden>
+              <thead>
+                <tr>
+                  <th scope="col">활동명</th>
+                  <th scope="col">활동 날짜</th>
+                  <th scope="col">봉사 시간</th>
+                </tr>
+              </thead>
+              <tbody id="grad-volunteer-body"></tbody>
+            </table>
+          </div>
+        </article>
 
-        <h3 class="list-title">영역별 졸업요건</h3>
-        <div id="area-cards" class="area-cards"></div>
-        <div class="table-scroll">
-          <table class="grad-table">
-            <thead>
-              <tr>
-                <th scope="col">영역</th>
-                <th scope="col">기준</th>
-                <th scope="col">취득</th>
-                <th scope="col">부족학점</th>
-                <th scope="col">충족 여부</th>
-              </tr>
-            </thead>
-            <tbody id="grad-area-body"></tbody>
-          </table>
-        </div>
+        <article class="grad-card" aria-labelledby="grad-language-title">
+          <div class="grad-summary-head">
+            <h3 id="grad-language-title" class="list-title">어학성적</h3>
+            <p id="grad-language-badge" class="grad-badge status-unmet">미충족</p>
+          </div>
+          <p id="grad-language-condition" class="grad-result-line status-unmet">어학요건: 미충족</p>
+          <p id="grad-language-empty" class="registered-empty">등록된 어학성적이 없습니다.</p>
+          <div class="table-scroll">
+            <table id="grad-language-table" class="registered-table result-table" hidden>
+              <thead>
+                <tr>
+                  <th scope="col">종류</th>
+                  <th scope="col">취득 날짜</th>
+                  <th scope="col">기준</th>
+                  <th scope="col">충족</th>
+                </tr>
+              </thead>
+              <tbody id="grad-language-body"></tbody>
+            </table>
+          </div>
+        </article>
       </section>
         </div>
 
         <div id="student-panel-faq" class="student-panel" role="tabpanel" aria-labelledby="student-tab-faq" hidden>
+          <div id="faq-filters" class="faq-filters" role="group" aria-label="FAQ 영역">
+            <button type="button" class="faq-filter is-active" data-faq-category="전체" aria-pressed="true">전체</button>
+            <button type="button" class="faq-filter" data-faq-category="졸업학점 및 필수 교과목" aria-pressed="false">졸업학점 및 필수 교과목</button>
+            <button type="button" class="faq-filter" data-faq-category="사회봉사" aria-pressed="false">사회봉사</button>
+            <button type="button" class="faq-filter" data-faq-category="어학성적" aria-pressed="false">어학성적</button>
+            <button type="button" class="faq-filter" data-faq-category="기타" aria-pressed="false">기타</button>
+          </div>
           <p id="faq-status" class="board-status" role="status" hidden></p>
           <p id="faq-empty" class="student-placeholder" hidden>등록된 FAQ가 없습니다.</p>
           <div id="faq-list" class="board-list"></div>
@@ -415,6 +469,16 @@
         <section id="admin-faq" class="admin-board" aria-labelledby="faq-form-title">
           <div class="course-form">
             <h2 id="faq-form-title" class="form-title">FAQ 등록</h2>
+            <div class="field-row">
+              <label for="faq-category">영역</label>
+              <select id="faq-category">
+                <option value="">영역을 선택하세요</option>
+                <option value="졸업학점 및 필수 교과목">졸업학점 및 필수 교과목</option>
+                <option value="사회봉사">사회봉사</option>
+                <option value="어학성적">어학성적</option>
+                <option value="기타">기타</option>
+              </select>
+            </div>
             <div class="field-row align-start">
               <label for="faq-question">질문</label>
               <textarea id="faq-question" class="board-textarea" rows="3" maxlength="500"></textarea>
@@ -434,9 +498,22 @@
             <p id="faq-form-error" class="form-error" role="alert" hidden></p>
           </div>
           <div class="registered-wrap">
-            <h3 class="list-title">등록된 FAQ</h3>
-            <p id="faq-admin-empty" class="registered-empty">등록된 FAQ가 없습니다.</p>
-            <div id="faq-admin-list" class="board-list"></div>
+            <div class="registered-head">
+              <h3 class="list-title">등록된 FAQ <span id="faq-admin-count" class="board-count">0건</span></h3>
+              <button
+                type="button"
+                id="toggle-faq-admin"
+                class="toggle-registered"
+                aria-expanded="false"
+                aria-controls="faq-admin-panel"
+              >
+                펼치기
+              </button>
+            </div>
+            <div id="faq-admin-panel" hidden>
+              <p id="faq-admin-empty" class="registered-empty">등록된 FAQ가 없습니다.</p>
+              <div id="faq-admin-list" class="board-list"></div>
+            </div>
           </div>
         </section>
 
@@ -465,9 +542,22 @@
             <p id="notice-form-error" class="form-error" role="alert" hidden></p>
           </div>
           <div class="registered-wrap">
-            <h3 class="list-title">등록된 공지사항</h3>
-            <p id="notice-admin-empty" class="registered-empty">등록된 공지사항이 없습니다.</p>
-            <div id="notice-admin-list" class="board-list"></div>
+            <div class="registered-head">
+              <h3 class="list-title">등록된 공지사항 <span id="notice-admin-count" class="board-count">0건</span></h3>
+              <button
+                type="button"
+                id="toggle-notice-admin"
+                class="toggle-registered"
+                aria-expanded="false"
+                aria-controls="notice-admin-panel"
+              >
+                펼치기
+              </button>
+            </div>
+            <div id="notice-admin-panel" hidden>
+              <p id="notice-admin-empty" class="registered-empty">등록된 공지사항이 없습니다.</p>
+              <div id="notice-admin-list" class="board-list"></div>
+            </div>
           </div>
         </section>
       </section>
