@@ -116,6 +116,12 @@ const registeredCourses = [];
 const serviceActivities = [];
 const languageScores = [];
 const SERVICE_HOURS_REQUIRED = 30;
+const SERVICE_ACTIVITY_LIMIT = 300;
+const LANGUAGE_SCORE_LIMIT = 100;
+const SERVICE_ACTIVITY_LIMIT_MESSAGE =
+  "사회봉사 내역은 300개까지 저장할 수 있습니다. 초과한 항목을 삭제한 뒤 다시 저장하세요.";
+const LANGUAGE_SCORE_LIMIT_MESSAGE =
+  "어학성적은 100개까지 저장할 수 있습니다. 초과한 항목을 삭제한 뒤 다시 저장하세요.";
 const LANGUAGE_TESTS = [
   { code: "toeic", label: "TOEIC" },
   { code: "toeic-speaking", label: "TOEIC Speaking" },
@@ -785,6 +791,11 @@ function addServiceActivity() {
     return;
   }
 
+  if (serviceActivities.length >= SERVICE_ACTIVITY_LIMIT) {
+    showServiceError(SERVICE_ACTIVITY_LIMIT_MESSAGE);
+    return;
+  }
+
   serviceActivities.push({
     id: createServiceId(),
     name: name,
@@ -969,6 +980,11 @@ function addLanguageScore() {
 
   if (!date) {
     showLanguageError("취득 날짜를 선택하세요.");
+    return;
+  }
+
+  if (languageScores.length >= LANGUAGE_SCORE_LIMIT) {
+    showLanguageError(LANGUAGE_SCORE_LIMIT_MESSAGE);
     return;
   }
 
@@ -2380,6 +2396,8 @@ let guestDraft = null;
 let pendingRecord = null;
 let studentRecordUid = "";
 let activeRecordLoad = 0;
+let studentRecordLoading = false;
+let studentSaveBusy = false;
 
 function showSaveStatus(message, ok) {
   saveStatus.hidden = false;
@@ -2577,9 +2595,11 @@ function loadStudentRecord(uid) {
   const db = window.DAMGOM_FIRESTORE;
   const loadId = ++activeRecordLoad;
   studentRecordUid = "";
+  studentRecordLoading = true;
   clearVisibleStudentRecord();
   clearSaveStatus();
   if (!db || !uid) {
+    studentRecordLoading = false;
     showSaveStatus("이수내역을 불러올 수 없습니다.", false);
     return;
   }
@@ -2588,6 +2608,7 @@ function loadStudentRecord(uid) {
     if (!matchesStudentLoad(loadId, uid)) {
       return;
     }
+    studentRecordLoading = false;
     const data = snapshot.exists ? snapshot.data() || {} : null;
     if (data && !Array.isArray(data.registeredCourses)) {
       showSaveStatus("저장된 이수내역 형식이 올바르지 않습니다.", false);
@@ -2607,6 +2628,8 @@ function loadStudentRecord(uid) {
       studentRecordUid = uid;
       doubleMajorSelected = data.doubleMajorSelected === true;
       doubleMajorInput.checked = doubleMajorSelected;
+      restoreServiceActivities(data.serviceActivities);
+      restoreLanguageScores(data.languageScores);
       showSaveStatus("저장된 이수내역이 없습니다.", true);
       return;
     }
@@ -2614,12 +2637,15 @@ function loadStudentRecord(uid) {
     restoreRecord({
       admissionYear: data.admissionYear,
       registeredCourses: courses,
-      doubleMajorSelected: data.doubleMajorSelected === true
+      doubleMajorSelected: data.doubleMajorSelected === true,
+      serviceActivities: data.serviceActivities,
+      languageScores: data.languageScores
     });
   }).catch(function (error) {
     if (!matchesStudentLoad(loadId, uid)) {
       return;
     }
+    studentRecordLoading = false;
     console.error(error);
     const code = error && error.code ? String(error.code) : "";
     showSaveStatus(
@@ -2635,8 +2661,22 @@ function saveStudentRecord() {
     showSaveStatus("로그인한 학생만 이수내역을 저장할 수 있습니다.", false);
     return;
   }
-  if (studentRecordUid !== user.uid) {
+  if (studentSaveBusy) {
+    return;
+  }
+  if (studentRecordLoading || pendingRecord || studentRecordUid !== user.uid) {
     showSaveStatus("이수내역을 불러온 뒤에 저장할 수 있습니다.", false);
+    return;
+  }
+  const limitMessages = [];
+  if (serviceActivities.length > SERVICE_ACTIVITY_LIMIT) {
+    limitMessages.push(SERVICE_ACTIVITY_LIMIT_MESSAGE);
+  }
+  if (languageScores.length > LANGUAGE_SCORE_LIMIT) {
+    limitMessages.push(LANGUAGE_SCORE_LIMIT_MESSAGE);
+  }
+  if (limitMessages.length > 0) {
+    showSaveStatus(limitMessages.join(" "), false);
     return;
   }
   const db = window.DAMGOM_FIRESTORE;
@@ -2645,16 +2685,22 @@ function saveStudentRecord() {
     return;
   }
   const year = normalizeStoredYear(yearSelect.value);
-  saveRecordButton.disabled = true;
-  db.collection("students").doc(user.uid).set({
+  const record = {
     admissionYear: year ? Number(year) : null,
     registeredCourses: cloneCourses(registeredCourses),
     doubleMajorSelected: doubleMajorSelected === true,
+    serviceActivities: cloneServiceActivities(serviceActivities),
+    languageScores: cloneLanguageScores(languageScores),
     updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-  }).then(function () {
+  };
+  studentSaveBusy = true;
+  saveRecordButton.disabled = true;
+  db.collection("students").doc(user.uid).set(record).then(function () {
+    studentSaveBusy = false;
     saveRecordButton.disabled = false;
     showSaveStatus("이수내역을 저장했습니다.", true);
   }).catch(function (error) {
+    studentSaveBusy = false;
     saveRecordButton.disabled = false;
     console.error(error);
     const code = error && error.code ? String(error.code) : "";
