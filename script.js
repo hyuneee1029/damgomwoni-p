@@ -652,6 +652,7 @@ function renderRegisteredCourses() {
     registeredEmpty.hidden = false;
     registeredTable.hidden = true;
     renderGraduation();
+    renderHomeCredit();
     return;
   }
 
@@ -683,6 +684,7 @@ function renderRegisteredCourses() {
   });
 
   renderGraduation();
+  renderHomeCredit();
 }
 
 const serviceNameInput = document.getElementById("service-name");
@@ -1315,6 +1317,24 @@ function syncRecordSaveBar(visible) {
   }
 }
 
+let yearEntryOpen = false;
+let studentMenuReady = false;
+let homeCreditMode = "prompt";
+
+function syncYearEntryChrome() {
+  const view = document.getElementById("student-view");
+  const menu = document.getElementById("student-menu");
+  const form = document.getElementById("course-form");
+  const awaiting = !yearEntryOpen;
+  if (view) {
+    view.classList.toggle("is-awaiting-year", awaiting);
+    view.classList.toggle("is-year-gate", awaiting && !!(form && form.hidden));
+  }
+  if (menu) {
+    menu.hidden = awaiting;
+  }
+}
+
 function showPrompt() {
   courseForm.hidden = true;
   serviceSection.hidden = true;
@@ -1325,6 +1345,12 @@ function showPrompt() {
   hideStatus();
   disableCourseEntry();
   syncRecordSaveBar(false);
+  yearEntryOpen = false;
+  syncYearEntryChrome();
+  if (studentMenuReady) {
+    setStudentMenu("input");
+  }
+  setHomeCreditMode("prompt");
 }
 
 function showLoading() {
@@ -1337,6 +1363,8 @@ function showLoading() {
   setStatusState("is-loading", "조회 중");
   disableCourseEntry();
   syncRecordSaveBar(false);
+  syncYearEntryChrome();
+  setHomeCreditMode("loading");
 }
 
 function showNoData() {
@@ -1349,6 +1377,9 @@ function showNoData() {
   setStatusState("is-empty", "데이터가 없습니다.");
   disableCourseEntry();
   syncRecordSaveBar(true);
+  yearEntryOpen = false;
+  syncYearEntryChrome();
+  setHomeCreditMode("nodata");
 }
 
 function showConnectionFailure() {
@@ -1361,9 +1392,13 @@ function showConnectionFailure() {
   setStatusState("is-error", "연결에 실패했습니다.");
   disableCourseEntry();
   syncRecordSaveBar(true);
+  yearEntryOpen = false;
+  syncYearEntryChrome();
+  setHomeCreditMode("error");
 }
 
 function showCourseForm() {
+  const enterHome = !yearEntryOpen;
   hideStatus();
   yearScreen.hidden = false;
   courseForm.hidden = false;
@@ -1374,6 +1409,12 @@ function showCourseForm() {
   enableCourseEntry();
   renderRegisteredCourses();
   syncRecordSaveBar(true);
+  yearEntryOpen = true;
+  syncYearEntryChrome();
+  if (enterHome && studentMenuReady) {
+    setStudentMenu("home");
+  }
+  setHomeCreditMode("ready");
 }
 
 function gaugePercent(earned, required) {
@@ -1381,6 +1422,77 @@ function gaugePercent(earned, required) {
     return earned > 0 ? 100 : 0;
   }
   return Math.min(100, (earned / required) * 100);
+}
+
+const HOME_CREDIT_CIRCUMFERENCE = 2 * Math.PI * 48;
+
+function setHomeCreditMode(mode) {
+  homeCreditMode = mode;
+  renderHomeCredit();
+}
+
+function renderHomeCredit() {
+  const card = document.getElementById("home-credit");
+  const gauge = document.getElementById("home-credit-gauge");
+  const arc = document.getElementById("home-credit-arc");
+  const percentEl = document.getElementById("home-credit-percent");
+  const scoreEl = document.getElementById("home-credit-score");
+  const bar = document.getElementById("home-credit-bar");
+  if (!card || !gauge || !arc || !percentEl || !scoreEl || !bar) {
+    return;
+  }
+
+  function showIdle(message) {
+    card.classList.add("is-idle");
+    percentEl.textContent = "";
+    scoreEl.textContent = message;
+    bar.style.width = "0%";
+    arc.style.strokeDasharray = String(HOME_CREDIT_CIRCUMFERENCE);
+    arc.style.strokeDashoffset = String(HOME_CREDIT_CIRCUMFERENCE);
+    gauge.setAttribute("aria-label", message);
+  }
+
+  if (homeCreditMode === "loading") {
+    showIdle("학점 기준을 불러오는 중입니다.");
+    return;
+  }
+  if (homeCreditMode === "nodata") {
+    showIdle("해당 입학연도의 졸업 기준을 찾지 못했습니다.");
+    return;
+  }
+  if (homeCreditMode === "error") {
+    showIdle("학점 정보를 불러오지 못했습니다.");
+    return;
+  }
+  if (homeCreditMode !== "ready" || !yearRequirements || loadedYear !== yearSelect.value) {
+    showIdle("입학연도를 선택하면 총 이수학점이 표시됩니다.");
+    return;
+  }
+
+  const result = calculateGraduation(registeredCourses, doubleMajorSelected, yearRequirements);
+  const visual = gaugePercent(result.totalEarned, result.totalRequired);
+  const rateText = formatRate(result.totalEarned, result.totalRequired);
+  const rateNumber = Number(rateText);
+  const shown = Number.isFinite(rateNumber) && rateNumber > 100 ? "100" : rateText;
+  const earnedText = formatCredits(result.totalEarned) + "학점";
+  const requiredText = formatCredits(result.totalRequired) + "학점";
+
+  card.classList.remove("is-idle");
+  percentEl.textContent = shown + "%";
+  scoreEl.textContent = "";
+  const earnedNode = document.createElement("strong");
+  const requiredNode = document.createElement("span");
+  earnedNode.textContent = earnedText;
+  requiredNode.textContent = " / " + requiredText;
+  scoreEl.appendChild(earnedNode);
+  scoreEl.appendChild(requiredNode);
+  bar.style.width = visual + "%";
+  arc.style.strokeDasharray = String(HOME_CREDIT_CIRCUMFERENCE);
+  arc.style.strokeDashoffset = String(HOME_CREDIT_CIRCUMFERENCE * (1 - visual / 100));
+  gauge.setAttribute(
+    "aria-label",
+    "총 이수학점 " + earnedText + " / " + requiredText + ", 진행률 " + shown + "%"
+  );
 }
 
 function setGauge(gauge, fill, earned, required, label, met) {
@@ -2998,21 +3110,41 @@ recordSaveUiReady = true;
 refreshSaveRecordButton();
 
 const studentMenuTabs = document.querySelectorAll("#student-menu [data-student-panel]");
+const studentGuideTabs = document.querySelectorAll("#student-guide-tabs [data-student-panel]");
+const studentGuideTabsNav = document.getElementById("student-guide-tabs");
 const studentPanels = {
+  home: document.getElementById("student-panel-home"),
   input: document.getElementById("student-panel-input"),
   result: document.getElementById("student-panel-result"),
   faq: document.getElementById("student-panel-faq"),
   notice: document.getElementById("student-panel-notice")
 };
 
+function isGuideStudentMenu(name) {
+  return name === "faq" || name === "notice";
+}
+
 function setStudentMenu(name) {
+  if (name === "guide") {
+    name = "faq";
+  }
   if (!studentPanels[name]) {
     return;
   }
   Object.keys(studentPanels).forEach(function (key) {
     studentPanels[key].hidden = key !== name;
   });
+  const guideActive = isGuideStudentMenu(name);
+  if (studentGuideTabsNav) {
+    studentGuideTabsNav.hidden = !guideActive;
+  }
   studentMenuTabs.forEach(function (tab) {
+    const panel = tab.getAttribute("data-student-panel");
+    const active = panel === name || (panel === "guide" && guideActive);
+    tab.classList.toggle("is-active", active);
+    tab.setAttribute("aria-selected", active ? "true" : "false");
+  });
+  studentGuideTabs.forEach(function (tab) {
     const active = tab.getAttribute("data-student-panel") === name;
     tab.classList.toggle("is-active", active);
     tab.setAttribute("aria-selected", active ? "true" : "false");
@@ -3027,11 +3159,19 @@ function setStudentMenu(name) {
   }
 }
 
-studentMenuTabs.forEach(function (tab) {
+function bindStudentMenuTab(tab) {
   tab.addEventListener("click", function () {
     setStudentMenu(tab.getAttribute("data-student-panel"));
   });
-});
+}
+
+studentMenuTabs.forEach(bindStudentMenuTab);
+studentGuideTabs.forEach(bindStudentMenuTab);
+studentMenuReady = true;
+syncYearEntryChrome();
+
+const studentHomeShortcuts = document.querySelectorAll("#student-panel-home [data-student-panel]");
+studentHomeShortcuts.forEach(bindStudentMenuTab);
 
 showLoginScreen();
 

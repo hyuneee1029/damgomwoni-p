@@ -2,12 +2,31 @@
 <html lang="ko">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>행정학과 맞춤형 졸업요건 통합관리 플랫폼</title>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&family=Noto+Sans+KR:wght@300;400;500;600;700&display=swap"
+    />
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
     <header class="top-bar">
+      <div class="top-brand">
+        <img
+          class="top-logo"
+          src="assets/gachon-logo.png"
+          alt="가천대학교 Gachon University"
+          draggable="false"
+        />
+      </div>
       <h1 class="service-name">행정학과 맞춤형 졸업요건 통합관리 플랫폼</h1>
       <div id="top-actions" class="top-actions" hidden>
         <div class="top-menu-start">
@@ -23,63 +42,139 @@
         </div>
         <button type="button" id="logout-button">로그아웃</button>
       </div>
+      <svg class="top-bar-wave" viewBox="0 0 1440 36" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="top-bar-wave-fill" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#FFFDF8" />
+            <stop offset="48%" stop-color="#F4D9A0" />
+            <stop offset="100%" stop-color="#D4CBF6" />
+          </linearGradient>
+        </defs>
+        <path fill="url(#top-bar-wave-fill)" d="M0 18C240 32 460 6 720 16C980 26 1180 8 1440 18V36H0Z" />
+      </svg>
     </header>
 
     <main class="content">
-      <section id="login-view" class="login-view" aria-labelledby="login-title">
-        <h2 id="login-title" class="form-title">로그인</h2>
-        <div class="login-actions">
-          <button type="button" id="guest-enter" class="login-secondary">비회원으로 이용하기</button>
-          <button type="button" id="google-login" class="login-primary">Google 계정으로 로그인하기</button>
-          <button type="button" id="show-admin-login" class="login-secondary">관리자 로그인하기</button>
+      <section id="login-view" class="login-view">
+        <div class="sky-field" aria-hidden="true">
+          <span class="sky-glow"></span>
+          <span class="sky-glow sky-glow-soft"></span>
+          <span class="sky-dot d1"></span>
+          <span class="sky-dot d2 lg"></span>
+          <span class="sky-dot d3"></span>
+          <span class="sky-dot d4"></span>
+          <span class="sky-dot d5 lg"></span>
+          <span class="sky-dot d6"></span>
+          <span class="sky-dot d7"></span>
+          <span class="sky-dot d8"></span>
+          <span class="sky-dot d9 lg"></span>
+          <span class="sky-dot d10"></span>
+          <span class="sky-dot d11"></span>
+          <span class="sky-dot d12"></span>
+          <span class="sky-dot d13"></span>
+          <span class="sky-dot d14"></span>
+          <img class="sky-spark s1" src="assets/sparkles/spark-04.png" alt="" />
+          <img class="sky-spark s2" src="assets/sparkles/spark-05.png" alt="" />
+          <img class="sky-spark s3" src="assets/sparkles/spark-07.png" alt="" />
+          <img class="sky-spark s4" src="assets/sparkles/spark-10.png" alt="" />
+          <img class="sky-spark s5" src="assets/sparkles/spark-01.png" alt="" />
+          <img class="sky-spark s6" src="assets/sparkles/spark-06.png" alt="" />
+          <img class="sky-spark s7" src="assets/sparkles/spark-12.png" alt="" />
+          <img class="sky-spark s8" src="assets/sparkles/spark-05.png" alt="" />
+          <img class="sky-shoot sky-shoot-left" src="assets/shooting-star.png" alt="" />
+          <img class="sky-shoot sky-shoot-right" src="assets/shooting-star.png" alt="" />
+          <img class="sky-cloud sky-cloud-left" src="assets/clouds/cloud-03.png" alt="" />
+          <img class="sky-cloud sky-cloud-right" src="assets/clouds/cloud-04.png" alt="" />
+          <img class="sky-cloud sky-cloud-low" src="assets/clouds/cloud-05.png" alt="" />
+          <img class="sky-cloud sky-cloud-login" src="assets/clouds/cloud-06.png" alt="" />
+          <img class="sky-wave sky-wave-back" src="assets/dream-wave.png" alt="" />
+          <img class="sky-wave" src="assets/dream-wave.png" alt="" />
         </div>
-        <form id="admin-login-form" class="admin-login-form" hidden>
-          <div class="field-row">
-            <label for="admin-login-id">아이디</label>
-            <input id="admin-login-id" type="text" autocomplete="username" placeholder="관리자 아이디" />
+        <section class="landing-hero" aria-labelledby="hero-title">
+          <div class="landing-hero-content">
+            <div class="hero-mascot-wrap">
+              <svg class="hero-orbit-svg" viewBox="0 0 560 220" fill="none" aria-hidden="true">
+                <ellipse cx="280" cy="114" rx="246" ry="70" stroke="rgba(255,255,255,0.22)" stroke-width="7" />
+                <ellipse cx="280" cy="114" rx="246" ry="70" stroke="rgba(255,255,255,0.78)" stroke-width="1.35" />
+                <circle cx="52" cy="98" r="2.5" fill="#fff" />
+                <circle cx="124" cy="62" r="1.7" fill="#fff" />
+                <circle cx="214" cy="48" r="1.35" fill="rgba(255,255,255,0.9)" />
+                <circle cx="368" cy="50" r="1.9" fill="#fff" />
+                <circle cx="468" cy="76" r="2.3" fill="#fff" />
+                <circle cx="506" cy="124" r="1.5" fill="rgba(255,255,255,0.92)" />
+                <circle cx="424" cy="166" r="1.7" fill="#fff" />
+                <circle cx="156" cy="170" r="1.45" fill="rgba(255,255,255,0.88)" />
+                <circle cx="78" cy="142" r="1.2" fill="#fff" />
+              </svg>
+              <img
+                class="hero-mascot"
+                src="assets/moohan-star.png"
+                alt="가천대학교 마스코트 무한이"
+                width="739"
+                height="921"
+              />
+            </div>
+            <div class="hero-title-wrap">
+              <h1 id="hero-title" class="hero-title font-brand">안녕, 가천</h1>
+              <svg class="hero-title-flourish" viewBox="0 0 72 36" fill="none" aria-hidden="true">
+                <path d="M4 22c14-16 28-2 40 2 8 2 16-6 24-14" stroke="rgba(255,255,255,0.85)" stroke-width="1.4" stroke-linecap="round" />
+                <circle cx="64" cy="8" r="1.8" fill="#fff" />
+                <circle cx="58" cy="14" r="1.1" fill="rgba(255,255,255,0.8)" />
+              </svg>
+            </div>
+            <p class="hero-slogan">우리의 대학생활,<br />아름답게 마무리할 시간</p>
+            <a class="hero-start" href="#login-panel">시작하기</a>
+            <a class="hero-scroll" href="#login-panel">
+              <span>아래로 스크롤하기</span>
+              <svg class="hero-chevrons" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M6 7.5 12 13.5 18 7.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="M6 13 12 19 18 13" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </a>
           </div>
-          <div class="field-row">
-            <label for="admin-login-password">비밀번호</label>
-            <input id="admin-login-password" type="password" autocomplete="current-password" placeholder="비밀번호" />
+        </section>
+
+        <section id="login-panel" class="login-panel" aria-labelledby="login-title">
+          <h2 id="login-title" class="form-title">로그인</h2>
+          <div class="login-actions">
+            <button type="button" id="guest-enter" class="login-secondary">비회원으로 이용하기</button>
+            <button type="button" id="google-login" class="login-primary">Google 계정으로 로그인하기</button>
+            <button type="button" id="show-admin-login" class="login-secondary">관리자 로그인하기</button>
           </div>
-          <div class="actions">
-            <button type="submit" id="admin-login-submit" class="login-primary">로그인</button>
-          </div>
-        </form>
-        <p id="login-error" class="form-error" role="alert" hidden></p>
+          <form id="admin-login-form" class="admin-login-form" hidden>
+            <div class="field-row">
+              <label for="admin-login-id">아이디</label>
+              <input id="admin-login-id" type="text" autocomplete="username" placeholder="관리자 아이디" />
+            </div>
+            <div class="field-row">
+              <label for="admin-login-password">비밀번호</label>
+              <input id="admin-login-password" type="password" autocomplete="current-password" placeholder="비밀번호" />
+            </div>
+            <div class="actions">
+              <button type="submit" id="admin-login-submit" class="login-primary">로그인</button>
+            </div>
+          </form>
+          <p id="login-error" class="form-error" role="alert" hidden></p>
+        </section>
       </section>
 
       <div id="student-view" hidden>
-        <nav id="student-menu" class="student-menu" role="tablist" aria-label="학생 화면 메뉴">
+        <div class="year-sky" aria-hidden="true">
+          <img class="year-sky-shoot" src="assets/shooting-star.png" alt="" />
+          <img class="year-sky-spark s1" src="assets/sparkles/spark-05.png" alt="" />
+          <img class="year-sky-spark s2" src="assets/sparkles/spark-07.png" alt="" />
+          <img class="year-sky-spark s3" src="assets/sparkles/spark-12.png" alt="" />
+          <img class="year-sky-cloud c1" src="assets/clouds/cloud-03.png" alt="" />
+          <img class="year-sky-cloud c2" src="assets/clouds/cloud-05.png" alt="" />
+        </div>
+        <nav id="student-guide-tabs" class="student-guide-tabs" role="tablist" aria-label="안내 하위 메뉴" hidden>
           <button
             type="button"
             class="student-menu-tab is-active"
             role="tab"
-            id="student-tab-input"
-            aria-controls="student-panel-input"
-            aria-selected="true"
-            data-student-panel="input"
-          >
-            입력
-          </button>
-          <button
-            type="button"
-            class="student-menu-tab"
-            role="tab"
-            id="student-tab-result"
-            aria-controls="student-panel-result"
-            aria-selected="false"
-            data-student-panel="result"
-          >
-            결과
-          </button>
-          <button
-            type="button"
-            class="student-menu-tab"
-            role="tab"
             id="student-tab-faq"
             aria-controls="student-panel-faq"
-            aria-selected="false"
+            aria-selected="true"
             data-student-panel="faq"
           >
             FAQ
@@ -96,6 +191,115 @@
             공지사항
           </button>
         </nav>
+
+        <div id="student-panel-home" class="student-panel" role="tabpanel" aria-labelledby="student-tab-home" hidden>
+          <section class="home-brand-card" aria-labelledby="home-brand-title">
+            <div class="home-sky" aria-hidden="true">
+              <img class="home-shoot" src="assets/shooting-star.png" alt="" />
+              <img class="home-spark s1" src="assets/sparkles/spark-05.png" alt="" />
+              <img class="home-spark s2" src="assets/sparkles/spark-07.png" alt="" />
+              <img class="home-spark s3" src="assets/sparkles/spark-12.png" alt="" />
+              <img class="home-spark s4" src="assets/sparkles/spark-04.png" alt="" />
+            </div>
+            <div class="home-title-wrap">
+              <svg class="home-orbit" viewBox="0 0 480 130" focusable="false">
+                <defs>
+                  <filter id="home-orbit-glow" x="-50%" y="-50%" width="200%" height="200%">
+                    <feGaussianBlur in="SourceGraphic" stdDeviation="1.6" result="blur" />
+                    <feMerge>
+                      <feMergeNode in="blur" />
+                      <feMergeNode in="SourceGraphic" />
+                    </feMerge>
+                  </filter>
+                </defs>
+                <path d="M54 88C12 62 36 12 150 24" fill="none" stroke="rgba(255,255,255,0.94)" stroke-width="1.8" stroke-linecap="round" filter="url(#home-orbit-glow)" />
+                <path d="M330 22C418 8 462 42 444 82C428 108 356 108 308 84" fill="none" stroke="rgba(255,255,255,0.94)" stroke-width="1.8" stroke-linecap="round" filter="url(#home-orbit-glow)" />
+              </svg>
+              <h2 id="home-brand-title" class="home-brand-title font-brand">안녕, 가천</h2>
+            </div>
+            <div class="home-brand-captions">
+              <p class="home-brand-slogan">나의 이수현황을 확인하고</p>
+              <div class="home-mascots">
+                <img
+                  class="home-brand-mascot"
+                  src="assets/home-moohan.png"
+                  alt="가천대학교 마스코트 무한이"
+                  width="272"
+                  height="375"
+                />
+                <img
+                  class="home-mudang"
+                  src="assets/home-mudang.png"
+                  alt="가천대학교 마스코트 무당이"
+                  width="179"
+                  height="238"
+                />
+              </div>
+              <p class="home-brand-caption">졸업요건까지 한눈에!</p>
+            </div>
+            <div class="home-foreground" aria-hidden="true">
+              <img class="home-clouds" src="assets/home-cloud-top.png" alt="" width="895" height="195" />
+            </div>
+          </section>
+          <nav class="home-shortcuts" aria-label="바로가기">
+            <button type="button" class="home-shortcut" data-student-panel="input">
+              <span class="home-shortcut-icon home-shortcut-icon-pen" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                  <path d="M4.5 19.5 8.2 18.7 18.6 8.3a1.7 1.7 0 0 0 0-2.4l-.5-.5a1.7 1.7 0 0 0-2.4 0L5.3 15.8 4.5 19.5Z" />
+                  <path d="m13.8 6.4 3.8 3.8" />
+                </svg>
+              </span>
+              <span class="home-shortcut-label">이수현황<br />입력</span>
+            </button>
+            <button type="button" class="home-shortcut" data-student-panel="result">
+              <span class="home-shortcut-icon home-shortcut-icon-chart" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" focusable="false">
+                  <path d="M6 19V11" />
+                  <path d="M10.5 19V7" />
+                  <path d="M15 19v-6" />
+                  <path d="M19.5 19V9" />
+                </svg>
+              </span>
+              <span class="home-shortcut-label">졸업요건<br />결과 확인</span>
+            </button>
+            <button type="button" class="home-shortcut" data-student-panel="guide">
+              <span class="home-shortcut-icon home-shortcut-icon-chat" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                  <path d="M7 16.2 5.4 19l3.4-1.2A7.2 7.2 0 1 0 7 16.2Z" />
+                  <circle cx="9.2" cy="12" r="0.7" fill="currentColor" stroke="none" />
+                  <circle cx="12" cy="12" r="0.7" fill="currentColor" stroke="none" />
+                  <circle cx="14.8" cy="12" r="0.7" fill="currentColor" stroke="none" />
+                </svg>
+              </span>
+              <span class="home-shortcut-label">FAQ 및<br />공지사항</span>
+            </button>
+          </nav>
+          <section class="home-credit" id="home-credit" aria-labelledby="home-credit-title">
+            <div class="home-credit-gauge" id="home-credit-gauge" role="img" aria-label="총 이수학점 진행률">
+              <svg class="home-credit-ring" viewBox="0 0 120 120" focusable="false" aria-hidden="true">
+                <defs>
+                  <linearGradient id="home-credit-gradient" x1="18" y1="102" x2="102" y2="16" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#ffe08a" />
+                    <stop offset="48%" stop-color="#c9b7f6" />
+                    <stop offset="100%" stop-color="#8eb6f6" />
+                  </linearGradient>
+                </defs>
+                <circle class="home-credit-track" cx="60" cy="60" r="48" />
+                <circle class="home-credit-value" id="home-credit-arc" cx="60" cy="60" r="48" />
+              </svg>
+              <strong class="home-credit-percent" id="home-credit-percent"></strong>
+            </div>
+            <div class="home-credit-divider" aria-hidden="true"></div>
+            <div class="home-credit-body">
+              <h2 id="home-credit-title" class="home-credit-title">졸업요건 충족 현황</h2>
+              <p class="home-credit-score" id="home-credit-score">입학연도를 선택하면 총 이수학점이 표시됩니다.</p>
+              <div class="home-credit-bar" aria-hidden="true">
+                <span class="home-credit-bar-fill" id="home-credit-bar"></span>
+              </div>
+            </div>
+            <p class="home-credit-note">총 이수학점 기준이며, 세부 졸업요건은 결과 탭에서 확인할 수 있습니다.</p>
+          </section>
+        </div>
 
         <div id="student-panel-input" class="student-panel" role="tabpanel" aria-labelledby="student-tab-input">
       <div id="year-screen" class="status-message year-screen">
@@ -424,6 +628,79 @@
           <p id="notice-empty" class="student-placeholder" hidden>등록된 공지사항이 없습니다.</p>
           <div id="notice-list" class="board-list"></div>
         </div>
+
+        <nav id="student-menu" class="student-menu" role="tablist" aria-label="학생 화면 메뉴">
+          <button
+            type="button"
+            class="student-menu-tab"
+            role="tab"
+            id="student-tab-home"
+            aria-controls="student-panel-home"
+            aria-selected="false"
+            data-student-panel="home"
+          >
+            <span class="student-menu-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                <path d="M4 11 12 4l8 7" />
+                <path d="M6 10.5V20h4.5v-6h3v6H18v-9.5" />
+              </svg>
+            </span>
+            <span class="student-menu-label">홈</span>
+          </button>
+          <button
+            type="button"
+            class="student-menu-tab is-active"
+            role="tab"
+            id="student-tab-input"
+            aria-controls="student-panel-input"
+            aria-selected="true"
+            data-student-panel="input"
+          >
+            <span class="student-menu-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                <path d="M5 16.7 15.7 6l2.3 2.3L7.3 19H5v-2.3z" />
+                <path d="M14.3 7.4 16.6 9.7" />
+              </svg>
+            </span>
+            <span class="student-menu-label">입력</span>
+          </button>
+          <button
+            type="button"
+            class="student-menu-tab"
+            role="tab"
+            id="student-tab-result"
+            aria-controls="student-panel-result"
+            aria-selected="false"
+            data-student-panel="result"
+          >
+            <span class="student-menu-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                <path d="M5 19V10" />
+                <path d="M12 19V5" />
+                <path d="M19 19v-6" />
+              </svg>
+            </span>
+            <span class="student-menu-label">결과</span>
+          </button>
+          <button
+            type="button"
+            class="student-menu-tab"
+            role="tab"
+            id="student-tab-guide"
+            aria-controls="student-panel-faq"
+            aria-selected="false"
+            data-student-panel="guide"
+          >
+            <span class="student-menu-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                <circle cx="12" cy="12" r="8" />
+                <path d="M12 11v5" />
+                <path d="M12 8h.01" />
+              </svg>
+            </span>
+            <span class="student-menu-label">안내</span>
+          </button>
+        </nav>
       </div>
 
       <section id="admin-view" class="admin-view" hidden>
