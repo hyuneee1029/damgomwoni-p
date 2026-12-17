@@ -241,39 +241,6 @@
               <img class="home-clouds" src="assets/home-cloud-top.png" alt="" width="895" height="195" />
             </div>
           </section>
-          <nav class="home-shortcuts" aria-label="바로가기">
-            <button type="button" class="home-shortcut" data-student-panel="input">
-              <span class="home-shortcut-icon home-shortcut-icon-pen" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false">
-                  <path d="M4.5 19.5 8.2 18.7 18.6 8.3a1.7 1.7 0 0 0 0-2.4l-.5-.5a1.7 1.7 0 0 0-2.4 0L5.3 15.8 4.5 19.5Z" />
-                  <path d="m13.8 6.4 3.8 3.8" />
-                </svg>
-              </span>
-              <span class="home-shortcut-label">이수현황<br />입력</span>
-            </button>
-            <button type="button" class="home-shortcut" data-student-panel="result">
-              <span class="home-shortcut-icon home-shortcut-icon-chart" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" focusable="false">
-                  <path d="M6 19V11" />
-                  <path d="M10.5 19V7" />
-                  <path d="M15 19v-6" />
-                  <path d="M19.5 19V9" />
-                </svg>
-              </span>
-              <span class="home-shortcut-label">졸업요건<br />결과 확인</span>
-            </button>
-            <button type="button" class="home-shortcut" data-student-panel="guide">
-              <span class="home-shortcut-icon home-shortcut-icon-chat" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false">
-                  <path d="M7 16.2 5.4 19l3.4-1.2A7.2 7.2 0 1 0 7 16.2Z" />
-                  <circle cx="9.2" cy="12" r="0.7" fill="currentColor" stroke="none" />
-                  <circle cx="12" cy="12" r="0.7" fill="currentColor" stroke="none" />
-                  <circle cx="14.8" cy="12" r="0.7" fill="currentColor" stroke="none" />
-                </svg>
-              </span>
-              <span class="home-shortcut-label">FAQ 및<br />공지사항</span>
-            </button>
-          </nav>
           <section class="home-credit" id="home-credit" aria-labelledby="home-credit-title">
             <div class="home-credit-gauge" id="home-credit-gauge" role="img" aria-label="총 이수학점 진행률">
               <svg class="home-credit-ring" viewBox="0 0 120 120" focusable="false" aria-hidden="true">
@@ -536,7 +503,22 @@
             <li id="grad-area-condition" class="status-unmet">졸업요건 지정 영역 기준학점: 미충족</li>
             <li id="grad-course-condition" class="status-unmet">필수과목 6개 이수 (0/6): 미충족</li>
           </ul>
-          <ul id="required-course-list" class="required-course-list"></ul>
+          <button
+            type="button"
+            class="grad-fold-toggle"
+            id="required-course-toggle"
+            aria-expanded="false"
+            aria-controls="required-course-fold"
+            data-closed-label="필수 교과목 상세 내용 펼치기 ∨"
+            data-open-label="필수 교과목 상세 내용 숨기기 ∧"
+          >
+            필수 교과목 상세 내용 펼치기 ∨
+          </button>
+          <div class="grad-fold" id="required-course-fold">
+            <div class="grad-fold-inner">
+              <ul id="required-course-list" class="required-course-list"></ul>
+            </div>
+          </div>
 
           <label class="double-major-toggle" for="double-major">
             <input type="checkbox" id="double-major" />
@@ -548,19 +530,34 @@
 
           <h3 class="list-title grad-subsection">영역별 이수학점</h3>
           <div id="area-cards" class="area-cards"></div>
-          <div class="table-scroll">
-            <table class="grad-table">
-              <thead>
-                <tr>
-                  <th scope="col">영역</th>
-                  <th scope="col">기준</th>
-                  <th scope="col">취득</th>
-                  <th scope="col">부족학점</th>
-                  <th scope="col">충족 여부</th>
-                </tr>
-              </thead>
-              <tbody id="grad-area-body"></tbody>
-            </table>
+          <button
+            type="button"
+            class="grad-fold-toggle"
+            id="area-table-toggle"
+            aria-expanded="false"
+            aria-controls="area-table-fold"
+            data-closed-label="영역별 이수학점 상세 내용 펼치기 ∨"
+            data-open-label="영역별 이수학점 상세 내용 숨기기 ∧"
+          >
+            영역별 이수학점 상세 내용 펼치기 ∨
+          </button>
+          <div class="grad-fold" id="area-table-fold">
+            <div class="grad-fold-inner">
+              <div class="table-scroll">
+                <table class="grad-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">영역</th>
+                      <th scope="col">기준</th>
+                      <th scope="col">취득</th>
+                      <th scope="col">부족학점</th>
+                      <th scope="col">충족 여부</th>
+                    </tr>
+                  </thead>
+                  <tbody id="grad-area-body"></tbody>
+                </table>
+              </div>
+            </div>
           </div>
         </article>
 

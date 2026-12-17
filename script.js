@@ -3120,9 +3120,77 @@ const studentPanels = {
   notice: document.getElementById("student-panel-notice")
 };
 
+let currentStudentMenu = "input";
+Object.keys(studentPanels).forEach(function (key) {
+  if (studentPanels[key] && !studentPanels[key].hidden) {
+    currentStudentMenu = key;
+  }
+});
+
+if ("scrollRestoration" in history) {
+  history.scrollRestoration = "manual";
+}
+
 function isGuideStudentMenu(name) {
   return name === "faq" || name === "notice";
 }
+
+function prefersReducedMotion() {
+  try {
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  } catch (error) {
+    return false;
+  }
+}
+
+function isCurrentStudentMenu(name) {
+  if (name === "guide") {
+    return isGuideStudentMenu(currentStudentMenu);
+  }
+  return name === currentStudentMenu;
+}
+
+function resetPageScrollInstant() {
+  const html = document.documentElement;
+  const root = document.scrollingElement || html;
+  const previousBehavior = html.style.scrollBehavior;
+  html.style.scrollBehavior = "auto";
+  window.scrollTo(0, 0);
+  root.scrollTop = 0;
+  html.scrollTop = 0;
+  document.body.scrollTop = 0;
+  html.style.scrollBehavior = previousBehavior;
+}
+
+function scrollStudentPageToTop(smooth) {
+  if (smooth && !prefersReducedMotion()) {
+    window.scrollTo({ top: 0, left: 0, behavior: "smooth" });
+    return;
+  }
+  resetPageScrollInstant();
+}
+
+function setGradFold(button, open) {
+  const panel = document.getElementById(button.getAttribute("aria-controls"));
+  if (!panel) {
+    return;
+  }
+  button.setAttribute("aria-expanded", open ? "true" : "false");
+  panel.classList.toggle("is-open", open);
+  button.textContent = button.getAttribute(open ? "data-open-label" : "data-closed-label");
+}
+
+function resetGradFolds() {
+  document.querySelectorAll(".grad-fold-toggle").forEach(function (button) {
+    setGradFold(button, false);
+  });
+}
+
+document.querySelectorAll(".grad-fold-toggle").forEach(function (button) {
+  button.addEventListener("click", function () {
+    setGradFold(button, button.getAttribute("aria-expanded") !== "true");
+  });
+});
 
 function setStudentMenu(name) {
   if (name === "guide") {
@@ -3150,6 +3218,7 @@ function setStudentMenu(name) {
     tab.setAttribute("aria-selected", active ? "true" : "false");
   });
   if (name === "result") {
+    resetGradFolds();
     renderGraduation();
   }
   renderVolunteer();
@@ -3157,6 +3226,7 @@ function setStudentMenu(name) {
   if (name === "faq" || name === "notice") {
     ensureBoardLoaded(name);
   }
+  currentStudentMenu = name;
 }
 
 function bindStudentMenuTab(tab) {
@@ -3165,13 +3235,22 @@ function bindStudentMenuTab(tab) {
   });
 }
 
-studentMenuTabs.forEach(bindStudentMenuTab);
+function bindBottomStudentMenuTab(tab) {
+  tab.addEventListener("click", function () {
+    const name = tab.getAttribute("data-student-panel");
+    if (isCurrentStudentMenu(name)) {
+      scrollStudentPageToTop(true);
+      return;
+    }
+    setStudentMenu(name);
+    scrollStudentPageToTop(false);
+  });
+}
+
+studentMenuTabs.forEach(bindBottomStudentMenuTab);
 studentGuideTabs.forEach(bindStudentMenuTab);
 studentMenuReady = true;
 syncYearEntryChrome();
-
-const studentHomeShortcuts = document.querySelectorAll("#student-panel-home [data-student-panel]");
-studentHomeShortcuts.forEach(bindStudentMenuTab);
 
 showLoginScreen();
 
