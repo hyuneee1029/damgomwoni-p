@@ -2594,6 +2594,22 @@ function clearSaveStatus() {
   saveStatus.classList.remove("is-success", "is-error");
 }
 
+let saveToastTimer = 0;
+
+function showSaveToast(message) {
+  const toast = document.getElementById("save-toast");
+  const toastText = document.getElementById("save-toast-text");
+  if (!toast || !toastText) {
+    return;
+  }
+  toastText.textContent = message;
+  toast.classList.add("is-visible");
+  window.clearTimeout(saveToastTimer);
+  saveToastTimer = window.setTimeout(function () {
+    toast.classList.remove("is-visible");
+  }, 2600);
+}
+
 function copyRegisteredCourse(item) {
   return {
     admissionYear: item.admissionYear,
@@ -2924,7 +2940,8 @@ function saveStudentRecord() {
     studentSaveBusy = false;
     rememberStudentRecord();
     refreshSaveRecordButton();
-    showSaveStatus("이수내역을 저장했습니다.", true);
+    clearSaveStatus();
+    showSaveToast("저장되었습니다.");
   }).catch(function (error) {
     studentSaveBusy = false;
     refreshSaveRecordButton();

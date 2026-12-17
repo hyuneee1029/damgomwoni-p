@@ -517,6 +517,7 @@ body:has(#student-view:not([hidden])) .content {
   display: block;
   width: 100%;
   aspect-ratio: 2.83 / 1;
+  min-height: calc(100svh - var(--top-bar-height) - var(--student-nav-offset) - 360px);
   container-type: inline-size;
   container-name: home-banner;
   margin: 0 0 12px;
@@ -531,6 +532,12 @@ body:has(#student-view:not([hidden])) .content {
   box-shadow: 0 10px 26px rgba(120, 132, 176, 0.12);
   color: #fff;
   text-align: center;
+}
+
+@media (max-width: 600px) {
+  .home-brand-card {
+    min-height: calc(100svh - var(--top-bar-height) - var(--student-nav-offset) - 268px);
+  }
 }
 
 .home-sky,
@@ -608,7 +615,7 @@ body:has(#student-view:not([hidden])) .content {
 .home-title-wrap {
   position: absolute;
   z-index: 6;
-  top: 13%;
+  top: calc(100% - (100cqw / 2.83) * 0.87);
   left: 50%;
   display: flex;
   align-items: center;
@@ -680,7 +687,7 @@ body:has(#student-view:not([hidden])) .content {
   z-index: 5;
   left: 2%;
   right: 2%;
-  bottom: 7%;
+  bottom: calc((100cqw / 2.83) * 0.07);
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
@@ -1496,7 +1503,7 @@ body:has(#login-view:not([hidden])) .content {
   z-index: 1;
   max-width: 460px;
   width: calc(100% - 40px);
-  margin: 28px auto 56px;
+  margin: 28px auto 0;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.74), rgba(236, 232, 252, 0.62));
   border: 1px solid rgba(255, 255, 255, 0.9);
   border-radius: 28px;
@@ -1513,6 +1520,28 @@ body:has(#login-view:not([hidden])) .content {
   color: var(--brand-text);
   font-size: 1.2rem;
   text-align: center;
+}
+
+.login-guest-note {
+  position: relative;
+  z-index: 1;
+  box-sizing: border-box;
+  width: min(460px, calc(100% - 40px));
+  margin: 16px auto 48px;
+  padding: 0 8px;
+  color: #3e4d72;
+  font-family: var(--font-ui);
+  font-size: clamp(12.5px, 3.1vw, 14px);
+  font-weight: 500;
+  line-height: 1.55;
+  letter-spacing: -0.02em;
+  text-align: center;
+  word-break: keep-all;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+.login-guest-note span {
+  display: inline-block;
 }
 
 @keyframes hero-float {
@@ -1844,6 +1873,54 @@ body:has(#login-view:not([hidden])) .content {
 
 .save-status.is-error {
   color: #9b1c1c;
+}
+
+.save-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--student-nav-bar-height) + max(18px, env(safe-area-inset-bottom, 0px)) + 28px);
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 32px);
+  margin: 0;
+  padding: 11px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.97), rgba(230, 227, 251, 0.95));
+  box-shadow: 0 10px 24px rgba(92, 112, 186, 0.16);
+  color: #3e4d72;
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%) translateY(8px);
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+.save-toast.is-visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.save-toast-icon {
+  display: flex;
+  flex: 0 0 auto;
+  color: #6d84d8;
+}
+
+.save-toast-icon svg {
+  display: block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .save-toast {
+    transition: none;
+  }
 }
 
 #admin-cancel {
@@ -2303,6 +2380,61 @@ body:has(#login-view:not([hidden])) .content {
   font-weight: 700;
 }
 
+#area-table-fold .grad-table th,
+#area-table-fold .grad-table td {
+  white-space: nowrap;
+  word-break: keep-all;
+  overflow-wrap: normal;
+}
+
+@media (max-width: 700px) {
+  #area-table-fold .grad-table {
+    table-layout: fixed;
+    font-size: clamp(11px, 3.25vw, 13px);
+    line-height: 1.35;
+    letter-spacing: -0.03em;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  #area-table-fold .grad-table th,
+  #area-table-fold .grad-table td {
+    padding: 8px 3px;
+  }
+
+  #area-table-fold .grad-table th:nth-child(1),
+  #area-table-fold .grad-table td:nth-child(1) {
+    width: 23%;
+  }
+
+  #area-table-fold .grad-table th:nth-child(2),
+  #area-table-fold .grad-table td:nth-child(2) {
+    width: 17%;
+  }
+
+  #area-table-fold .grad-table th:nth-child(3),
+  #area-table-fold .grad-table td:nth-child(3) {
+    width: 12%;
+  }
+
+  #area-table-fold .grad-table th:nth-child(4),
+  #area-table-fold .grad-table td:nth-child(4) {
+    width: 23%;
+  }
+
+  #area-table-fold .grad-table th:nth-child(5),
+  #area-table-fold .grad-table td:nth-child(5) {
+    width: 25%;
+  }
+}
+
+@media (max-width: 340px) {
+  #area-table-fold .grad-table {
+    width: max(100%, 300px);
+    min-width: 300px;
+  }
+}
+
 .remain-gauges {
   display: grid;
   gap: 12px;
@@ -2473,6 +2605,14 @@ body:has(#login-view:not([hidden])) .content {
     width: calc(100% - 32px);
     margin-top: 20px;
     padding: 24px 20px;
+  }
+
+  .login-guest-note {
+    width: min(460px, calc(100% - 32px));
+    margin-top: 14px;
+    margin-bottom: 36px;
+    font-size: 13px;
+    letter-spacing: -0.03em;
   }
 }
 

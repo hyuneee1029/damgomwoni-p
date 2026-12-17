@@ -156,6 +156,10 @@
           </form>
           <p id="login-error" class="form-error" role="alert" hidden></p>
         </section>
+        <p class="login-guest-note">
+          <span>※ 비회원으로 이용 시</span>
+          <span>입력한 이수내역은 저장되지 않습니다.</span>
+        </p>
       </section>
 
       <div id="student-view" hidden>
@@ -836,6 +840,16 @@
         </section>
       </section>
     </main>
+
+    <div id="save-toast" class="save-toast" role="status" aria-live="polite" aria-atomic="true">
+      <span class="save-toast-icon" aria-hidden="true">
+        <svg viewBox="0 0 16 16" width="16" height="16" focusable="false">
+          <circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.4"></circle>
+          <path d="M4.6 8.2 6.8 10.3 11.4 5.7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path>
+        </svg>
+      </span>
+      <span id="save-toast-text" class="save-toast-text"></span>
+    </div>
 
     <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth-compat.js"></script>
